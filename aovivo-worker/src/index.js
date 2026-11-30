@@ -12,6 +12,8 @@
 // SteamIDs nunca saem daqui: cada jogador vira o mesmo código do site
 // ("j" + HMAC-SHA256(BONDE_SALT, steamid)[:8]), que liga ao perfil e à foto.
 
+import { codigoJogador } from './acesso.js';
+
 const MAX_KILLFEED = 40;
 const PARTIDA_INATIVA_MS = 15 * 60 * 1000; // sem eventos por 15 min: a partida é dada como encerrada
 const SERVIDOR_OFFLINE_MS = 2 * 60 * 1000; // sem sinal de vida por 2 min: servidor parado
@@ -110,13 +112,10 @@ export class Partida {
   async codigo(steamid) {
     if (!steamid || steamid === 'BOT' || steamid === '0') return null;
     const s = String(steamid);
-    if (this.cacheIds.has(s)) return this.cacheIds.get(s);
-    const chave = await crypto.subtle.importKey('raw', new TextEncoder().encode(this.env.BONDE_SALT || ''), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-    const mac = new Uint8Array(await crypto.subtle.sign('HMAC', chave, new TextEncoder().encode(s)));
-    const id = 'j' + [...mac.slice(0, 4)].map((b) => b.toString(16).padStart(2, '0')).join('');
-    this.cacheIds.set(s, id);
-    return id;
+    if (!this.cacheIds.has(s)) this.cacheIds.set(s, await codigoJogador(s, this.env.BONDE_SALT));
+    return this.cacheIds.get(s);
   }
+
 
   // ---------------------------------------------------------------- MatchZy
   async eventoMatchZy(ev) {
