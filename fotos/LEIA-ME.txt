@@ -1,0 +1,11 @@
+FOTOS DOS JOGADORES
+===================
+
+Coloque aqui uma foto por jogador, com o nome igual ao código dele:
+
+    fotos/<código>.jpg        por exemplo: fotos/jb99fe785.jpg
+
+- O código aparece no endereço do perfil: jogador.html?id=jb99fe785
+- Formato .jpg (minúsculo). Quadrada fica melhor (ex.: 400 x 400 px).
+- Se a foto não existir, o site mostra o pato com as iniciais.
+- Não precisa mudar nada no código: o site tenta carregar a foto sozinho.

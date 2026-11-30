@@ -1,0 +1,63 @@
+name: Atualizar estatísticas
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"   # a cada 15 minutos (o GitHub pode atrasar alguns minutos)
+  workflow_dispatch: {}      # botão "Run workflow" para atualizar na hora
+
+permissions:
+  contents: write
+
+concurrency:
+  group: atualizar-estatisticas
+  cancel-in-progress: false
+
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      DB_HOST: ${{ secrets.DB_HOST }}
+      DB_PORT: ${{ secrets.DB_PORT }}
+      DB_USER: ${{ secrets.DB_USER }}
+      DB_PASS: ${{ secrets.DB_PASS }}
+      DB_NAME: ${{ secrets.DB_NAME }}
+      DB_CA_PEM: ${{ secrets.DB_CA_PEM }}
+      BONDE_SALT: ${{ secrets.BONDE_SALT }}
+    steps:
+      - name: Banco configurado?
+        id: cfg
+        run: |
+          if [ -z "$DB_HOST" ]; then
+            echo "Secrets do banco ainda não configurados; nada a fazer."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.cfg.outputs.ok == 'true'
+
+      - uses: actions/setup-python@v5
+        if: steps.cfg.outputs.ok == 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Exportar partidas do banco
+        if: steps.cfg.outputs.ok == 'true'
+        run: |
+          pip install --quiet pymysql==1.1.1
+          python scripts/export_data.py --mysql data.json
+
+      - name: Publicar se mudou
+        if: steps.cfg.outputs.ok == 'true'
+        run: |
+          if git diff --quiet -- data.json; then
+            echo "Sem partidas novas."
+            exit 0
+          fi
+          git config user.name "bonde-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data.json
+          git commit -m "Atualiza estatísticas"
+          git push

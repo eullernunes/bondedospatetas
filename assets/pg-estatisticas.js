@@ -1,0 +1,124 @@
+/* Estatísticas: ranking completo com filtros de período e mapa, painéis de Top, recordes numa partida e glossário. */
+Bonde.pagina({
+  menu: 'estatisticas',
+  render(M, main) {
+    const B = Bonde;
+    B.titulo('Estatísticas');
+    B.migalhas([['Início', 'index.html'], ['Estatísticas']]);
+    const q = B.params();
+    const mapas = B.calcularMapas(M);
+    const estado = {
+      periodo: B.PERIODOS.some(([k]) => k === q.get('periodo')) ? q.get('periodo') : 'todos',
+      mapa: mapas.some((x) => x.mapa === q.get('mapa')) ? q.get('mapa') : '',
+    };
+
+    const cab = B.el('div', 'titulo-pg');
+    cab.append(B.el('h1', null, 'Estatísticas'), B.el('p', null, 'Ranking, tops e recordes. Tudo recalculado para o período e o mapa escolhidos.'));
+
+    const filtros = B.el('div', 'filtros');
+    const selPer = B.el('select'); selPer.id = 'f-periodo';
+    for (const [k, t] of B.PERIODOS) { const o = B.el('option', null, t); o.value = k; selPer.append(o); }
+    selPer.value = estado.periodo;
+    const lp = B.el('label', null, 'Período'); lp.htmlFor = 'f-periodo';
+    const selMapa = B.el('select'); selMapa.id = 'f-mapa';
+    const o0 = B.el('option', null, mapas.length ? 'Todos os mapas' : 'Sem mapas registrados'); o0.value = ''; selMapa.append(o0);
+    for (const x of mapas) { const o = B.el('option', null, x.nome); o.value = x.mapa; selMapa.append(o); }
+    selMapa.value = estado.mapa; selMapa.disabled = !mapas.length;
+    const lm = B.el('label', null, 'Mapa'); lm.htmlFor = 'f-mapa';
+    const desc = B.el('span', 'desc'); desc.setAttribute('aria-live', 'polite');
+    filtros.append(lp, selPer, lm, selMapa, desc);
+
+    const area = B.el('div'); area.style.cssText = 'display:grid;gap:20px;min-width:0';
+    main.append(cab, filtros, area, glossario());
+    selPer.addEventListener('change', () => { estado.periodo = selPer.value; desenhar(); });
+    selMapa.addEventListener('change', () => { estado.mapa = selMapa.value; desenhar(); });
+    desenhar();
+
+    function desenhar() {
+      let ps = B.filtrarPeriodo(M, M.partidas, estado.periodo);
+      if (estado.mapa) ps = ps.filter((m) => m.mapa === estado.mapa);
+      const minP = estado.periodo === 'todos' && !estado.mapa ? B.CONFIG.MIN_PARTIDAS_GERAL : B.CONFIG.MIN_PARTIDAS_RECORTE;
+      const ranking = B.agregar(ps, M.apelidos);
+      const comAdr = ranking.some((p) => p.adr != null);
+      desc.textContent = `${B.plural(ps.length, 'partida', 'partidas')} · ${B.descricaoPeriodo(M, estado.periodo)}${estado.mapa ? ' · ' + B.nomeMapa(estado.mapa) : ''}`;
+      history.replaceState(null, '', B.url('estatisticas.html', { periodo: estado.periodo === 'todos' ? '' : estado.periodo, mapa: estado.mapa }));
+
+      const rk = B.caixa('Ranking', 'Clique no cabeçalho para ordenar');
+      rk.append(B.tabela(B.colunasRanking(comAdr), {
+        linhas: ranking, ordem: { k: 'rating', dir: -1 }, numerar: true,
+        abaixo: (p) => p.partidas < minP, classeLinha: (p) => (p.partidas < minP ? 'poucas' : ''),
+        vazio: 'Nenhuma partida com esses filtros.',
+      }));
+      rk.append(B.el('p', 'note', `* Menos de ${minP} partidas no recorte: fica abaixo da linha tracejada e fora dos tops de média.${comAdr ? ' ADR só conta partidas com placar de rounds.' : ' ADR aparece quando houver placar de rounds registrado.'}`));
+
+      // Painéis de Top
+      const fixos = ranking.filter((p) => p.partidas >= minP);
+      const tops = B.el('div', 'tops');
+      const painel = (titulo, lista, k, fmt, nota) => {
+        const box = B.caixa(titulo, nota || null);
+        const l = lista.filter((p) => p[k] != null && p[k] > 0).sort((a, b) => b[k] - a[k] || b.rating - a.rating).slice(0, 5);
+        if (!l.length) { box.append(B.el('p', 'mini-vazio', 'Ninguém pontuou aqui.')); tops.append(box); return; }
+        const ol = B.el('ol');
+        l.forEach((p, i) => { const li = B.el('li'); li.append(B.el('span', 'ps', String(i + 1)), B.linkJogador(p), B.el('span', 'v', fmt(p[k]))); ol.append(li); });
+        box.append(ol); tops.append(box);
+      };
+      painel('Mais kills', ranking, 'kills', B.fInt);
+      painel('HS %', fixos, 'hs_pct', (v) => B.fPct(v), `mín. ${minP} partidas`);
+      if (comAdr) painel('ADR', fixos, 'adr', (v) => B.fDec(v, 1), `mín. ${minP} partidas`);
+      else painel('Dano por partida', fixos, 'dano_partida', B.fInt, `mín. ${minP} partidas`);
+      painel('Clutch 1v1', ranking, 'v1_wins', B.fInt, 'vencidos');
+      painel('Entry', ranking, 'entry_wins', B.fInt, 'aberturas vencidas');
+      painel('Flash', ranking, 'flash', B.fInt, 'inimigos cegados');
+      painel('Multikills', ranking, 'multikills', B.fInt, 'rounds com 3+ kills');
+      painel('Rating Pateta', fixos, 'rating', (v) => B.fDec(v, 2), `mín. ${minP} partidas`);
+
+      // Recordes numa partida
+      const rec = B.caixa('Recordes numa partida');
+      const linhas = ps.flatMap((m) => m.js);
+      if (!linhas.length) rec.append(B.el('p', 'mini-vazio', 'Sem partidas, sem recordes.'));
+      else {
+        const ul = B.el('ul', 'recs');
+        const item = (lbl, k, fmt) => {
+          const l = linhas.filter((j) => j[k] != null); if (!l.length) return;
+          const j = B.topo(l, k); if (!j[k]) return;
+          const li = B.el('li'); const qd = B.el('span', 'q', `Partida `);
+          qd.append(B.link(B.urlPartida(j.m), null, j.m.rotulo), j.m.mapa ? ` · ${B.nomeMapa(j.m.mapa)}` : '', j.m.t != null ? ` · ${B.fmtData(j.m.t)}` : '');
+          li.append(B.el('span', 'lbl', lbl), B.el('span', 'v', fmt(j[k])), B.linkJogador(M.jogadores.get(j.id) || j), qd);
+          ul.append(li);
+        };
+        item('Mais kills', 'kills', B.fInt);
+        item('Mais dano', 'damage', B.fInt);
+        item('Mais headshots', 'head_shot_kills', B.fInt);
+        item('Maior ADR', 'adr', (v) => B.fDec(v, 1));
+        item('Mais entries', 'entry_wins', B.fInt);
+        item('Mais cegados', 'enemies_flashed', B.fInt);
+        item('Melhor Rating', 'rating', (v) => B.fDec(v, 2));
+        rec.append(ul);
+      }
+      area.replaceChildren(rk, tops, rec);
+    }
+
+    function glossario() {
+      const box = B.caixa('Glossário', 'Pra ninguém dizer que a conta foi roubada', { id: 'glossario' });
+      const duas = B.el('div', 'duas'); duas.style.gap = '0';
+      const f = B.el('div', 'formula');
+      const code = B.el('code');
+      for (const [i, l] of ['Rating = 0,40 × K/D', '+ 0,30 × (Dano por partida ÷ 1700)', '+ 0,15 × (HS % ÷ 45)', '+ 0,15 × (Entry por partida ÷ 2,5)'].entries()) { if (i) code.append(B.el('br')); code.append(l); }
+      f.append(B.el('h3', null, 'Rating Pateta'), code,
+        B.el('p', null, 'Cada pedaço vale cerca de 1 para um jogador mediano do servidor, então perto de 1,00 é a média. Acima de 1,10 fica verde; abaixo de 0,90, vermelho.'),
+        B.el('p', 'aviso', 'Fórmula inventada pelo Bonde numa noite de pouca inspiração. Não é nenhum rating oficial, não vale nada fora deste site e muito menos dentro dele.'));
+      const dl = B.el('dl', 'gls');
+      for (const [t, d] of [
+        ['Partida', 'Cada mapa jogado conta como uma partida.'], ['Semana', 'De segunda 00:00 a domingo 23:59, horário de Brasília, pela hora de início.'],
+        ['K / M / A', 'Kills, mortes e assistências.'], ['+/-', 'Kills menos mortes.'], ['K/D', 'Kills divididas por mortes.'],
+        ['ADR', 'Dano médio por round. Só existe quando o placar de rounds foi registrado.'], ['Dano/P', 'Dano total dividido pelo número de partidas.'],
+        ['HS %', 'Parte das kills que foram de headshot.'], ['Entry', 'Duelos de abertura de round (a primeira kill) vencidos.'],
+        ['1v1', 'Clutches 1 contra 1 vencidos.'], ['3k+', 'Rounds com 3, 4 ou 5 kills.'], ['Flash', 'Inimigos cegados com flashbang.'],
+        ['Precisão', 'Tiros que acertaram alguém, divididos pelos tiros disparados.'], ['V-D', 'Vitórias e derrotas. Sem placar, vale quem fez mais kills.'],
+        ['Apelido', 'Gerado pelo perfil de todos os tempos. Reclamações com o algoritmo.'],
+      ]) dl.append(B.el('dt', null, t), B.el('dd', null, d));
+      duas.append(f, dl); box.append(duas);
+      return box;
+    }
+  },
+});
