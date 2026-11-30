@@ -19,7 +19,9 @@ Bonde.pagina({
 
     const duas = B.el('div', 'duas');
     duas.append(forma(), melhorPior());
-    main.append(cabecalho(), boxTrofeus(), duas, porMapa(), historico(), companheiros());
+    main.append(cabecalho(), boxTrofeus(), duas, porMapa());
+    if (p.partidas_armas) main.append(arsenal());
+    main.append(historico(), companheiros());
 
     // ---------------------------------------------------------------
     function cabecalho() {
@@ -131,6 +133,28 @@ Bonde.pagina({
         const pior = minhas.reduce((a, b) => (b.rating < a.rating ? b : a));
         cartao('Pior partida', pior, true, ['Dia de folga da mira.', 'O mouse estava sem pilha, certeza.', 'Até o Pateta do avatar ficou com vergonha.', 'Jogou de olho fechado pra dar chance aos outros.', 'A culpa foi do ping. Sempre é.']);
       } else g.append(B.el('div', 'sub', 'Só uma partida até agora: a pior ainda está por vir.'));
+      box.append(g);
+      return box;
+    }
+
+    // ---------------------------------------------------------------
+    function arsenal() {
+      const box = B.caixa('Arsenal', `kills por arma em ${B.plural(p.partidas_armas, 'partida', 'partidas')}`);
+      const lista = Object.entries(p.armas).sort((a, b) => b[1] - a[1]);
+      const total = lista.reduce((s, x) => s + x[1], 0) || 1;
+      const max = lista.length ? lista[0][1] : 1;
+      const ol = B.el('ol', 'arsenal');
+      for (const [arma, q] of lista.slice(0, 10)) {
+        const li = B.el('li', arma === 'knife' || arma === 'taser' ? 'esp' : null);
+        const barra = B.el('span', 'barra'); barra.style.setProperty('--w', (100 * q / max).toFixed(1) + '%');
+        li.append(B.el('span', 'nm', B.nomeArma(arma)), barra, B.el('span', 'q', `${q}`), B.el('span', 'pc', B.fPct(100 * q / total, 0)));
+        ol.append(li);
+      }
+      if (lista.length) box.append(ol); else box.append(B.el('p', 'mini-vazio', 'Nenhuma kill registrada pelo plugin ainda.'));
+      const g = B.el('div', 'curios');
+      for (const [l, v] of [['na faca', p.facadas], ['de Zeus', p.zeus], ['wallbangs', p.wallbangs], ['no-scope', p.noscopes], ['pela smoke', p.kills_smoke], ['cego', p.kills_cego], ['morreu na faca', p.morreu_faca], ['morreu de Zeus', p.morreu_zeus], ['fogo amigo', p.tks]]) {
+        const d = B.el('div', v ? null : 'zero'); d.append(B.el('b', null, B.fInt(v)), B.el('span', null, l)); g.append(d);
+      }
       box.append(g);
       return box;
     }

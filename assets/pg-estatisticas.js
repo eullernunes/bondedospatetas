@@ -63,6 +63,11 @@ Bonde.pagina({
       podio('Entry', ranking, 'entry_wins', B.fInt, 'aberturas vencidas');
       podio('Flash', ranking, 'flash', B.fInt, 'inimigos cegados');
       podio('Multikills', ranking, 'multikills', B.fInt, 'rounds com 3+ kills');
+      if (ps.some((m) => m.comArmas)) {
+        podio('Faca', ranking, 'facadas', B.fInt, 'kills na faca');
+        podio('Zeus', ranking, 'zeus', B.fInt, 'kills de Zeus');
+        podio('Wallbang', ranking, 'wallbangs', B.fInt, 'kills atravessando parede');
+      }
       podio('Rating Pateta', fixos, 'rating', (v) => B.fDec(v, 2), `mín. ${minP} partidas`);
 
       // Recordes numa partida

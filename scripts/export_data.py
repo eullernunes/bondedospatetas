@@ -5,6 +5,9 @@ Uso:
   python export_data.py --sqlite <matchzy.db> <saida/data.json>
   python export_data.py --mysql <saida/data.json>
 
+Em qualquer modo, acrescente --kills <kills.jsonl> para juntar as armas das
+kills (arquivo do plugin BondeKills, em game/csgo/cfg/BondeKills/).
+
 No modo --mysql, a conexão vem destas variáveis de ambiente:
   DB_HOST, DB_PORT, DB_USER, DB_PASS, DB_NAME e, opcionalmente, DB_CA_PEM
   (o texto do certificado CA do Aiven) ou DB_CA_FILE (o caminho para ele).
@@ -116,6 +119,72 @@ def montar(mapas, jogadores_por_mapa, fonte):
     }
 
 
+def eh_faca(arma):
+    return "knife" in arma or "bayonet" in arma
+
+
+def aplicar_kills(dados, caminho):
+    """Junta as kills do plugin BondeKills a cada jogador de cada partida.
+
+    Cada kill entra na partida cujo mapa bate e cujo intervalo início-fim contém o horário dela.
+    """
+    segredo_bonde = segredo()
+    kills = []
+    with open(caminho, encoding="utf-8") as fh:
+        for linha in fh:
+            linha = linha.strip()
+            if linha:
+                try:
+                    kills.append(json.loads(linha))
+                except json.JSONDecodeError:
+                    pass
+    usadas = 0
+    for p in dados["partidas"]:
+        if not (p["inicio"] and p["fim"] and p["mapa"]):
+            continue
+        ini = dt.datetime.fromisoformat(p["inicio"].replace("Z", "+00:00"))
+        fim = dt.datetime.fromisoformat(p["fim"].replace("Z", "+00:00"))
+        por_id = {j["id"]: j for j in p["jogadores"]}
+        for j in p["jogadores"]:
+            j.update(armas={}, facadas=0, zeus=0, morreu_faca=0, morreu_zeus=0,
+                     wallbangs=0, noscopes=0, kills_smoke=0, kills_cego=0, tks=0)
+        achou = 0
+        for k in kills:
+            t = dt.datetime.fromisoformat(k["t"].replace("Z", "+00:00"))
+            if k.get("mapa") != p["mapa"] or not (ini <= t <= fim):
+                continue
+            achou += 1
+            mat, vit = k.get("matador") or {}, k.get("vitima") or {}
+            arma = (k.get("arma") or "").lower()
+            jm = por_id.get(codigo(mat["steamid"], segredo_bonde)) if mat.get("steamid", "BOT") != "BOT" else None
+            jv = por_id.get(codigo(vit["steamid"], segredo_bonde)) if vit.get("steamid", "BOT") != "BOT" else None
+            if jm is not None and mat.get("steamid") != vit.get("steamid"):
+                usadas += 1
+                if mat.get("time") == vit.get("time"):
+                    jm["tks"] += 1
+                    continue
+                chave_arma = "knife" if eh_faca(arma) else arma
+                jm["armas"][chave_arma] = jm["armas"].get(chave_arma, 0) + 1
+                jm["facadas"] += eh_faca(arma)
+                jm["zeus"] += arma == "taser"
+                jm["wallbangs"] += bool(k.get("wallbang"))
+                jm["noscopes"] += bool(k.get("noscope"))
+                jm["kills_smoke"] += bool(k.get("smoke"))
+                jm["kills_cego"] += bool(k.get("cego"))
+            if jv is not None and mat.get("time") != vit.get("time"):
+                jv["morreu_faca"] += eh_faca(arma)
+                jv["morreu_zeus"] += arma == "taser"
+        if achou:
+            p["com_armas"] = True
+        else:  # partida de antes do plugin: sem dados de arma
+            for j in p["jogadores"]:
+                for c in ("armas", "facadas", "zeus", "morreu_faca", "morreu_zeus",
+                          "wallbangs", "noscopes", "kills_smoke", "kills_cego", "tks"):
+                    j.pop(c)
+    print(f"Kills do BondeKills: {len(kills)} no arquivo, {usadas} dentro de partidas registradas.")
+    return dados
+
+
 def de_csv(pasta):
     mapas = {}
     jog = {}
@@ -187,6 +256,11 @@ def de_mysql():
 
 
 def main(argv):
+    kills = None
+    if "--kills" in argv:
+        i = argv.index("--kills")
+        kills = argv[i + 1]
+        argv = argv[:i] + argv[i + 2:]
     if len(argv) == 3 and argv[0] == "--csv":
         dados, saida = de_csv(argv[1]), argv[2]
     elif len(argv) == 3 and argv[0] == "--sqlite":
@@ -196,6 +270,8 @@ def main(argv):
     else:
         print(__doc__)
         return 2
+    if kills:
+        aplicar_kills(dados, kills)
     novo = json.dumps(dados, ensure_ascii=False, separators=(",", ":"))
     # Só reescreve se as partidas mudaram (evita commit à toa a cada 15 min)
     try:

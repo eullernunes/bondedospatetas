@@ -60,6 +60,10 @@ Bonde.pagina({
     const en = B.topo(todos, 'entry_wins'); if (en.entry_wins) cartao('Abre-lata', en, `${en.entry_wins} entries`);
     const cl = B.topo(todos, 'v1_wins'); if (cl.v1_wins) cartao('Sangue frio', cl, `${cl.v1_wins} clutch 1v1`);
     const c2 = B.topo(todos, 'v2_wins'); if (c2.v2_wins) cartao('Dois é pouco', c2, B.plural(c2.v2_wins, 'clutch 1v2', 'clutches 1v2'));
+    if (m.comArmas) {
+      const fa = B.topo(todos, 'facadas'); if (fa.facadas) cartao('Açougueiro', fa, B.plural(fa.facadas, 'kill na faca', 'kills na faca'));
+      const ze = B.topo(todos, 'zeus'); if (ze.zeus) cartao('Eletricista', ze, B.plural(ze.zeus, 'kill de Zeus', 'kills de Zeus'));
+    }
     const sc = B.topo(todos, 'deaths'); cartao('Saco de pancada', sc, `${sc.deaths} mortes`, 'ruim');
     dest.append(g);
 

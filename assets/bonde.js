@@ -144,6 +144,10 @@
   const calcRating = (kd, danoP, hsPct, entryP) => 0.40 * kd + 0.30 * (danoP / 1700) + 0.15 * (hsPct / 45) + 0.15 * (entryP / 2.5);
   const classeRating = (r) => (r >= 1.10 ? 'hi' : r < 0.90 ? 'lo' : 'md');
   const CAMPOS = ['kills', 'deaths', 'assists', 'damage', 'head_shot_kills', 'entry_wins', 'entry_count', 'v1_wins', 'v1_count', 'v2_wins', 'v2_count', 'enemy3ks', 'enemy4ks', 'enemy5ks', 'enemies_flashed', 'shots_fired_total', 'shots_on_target_total'];
+  /** Campos do plugin BondeKills (só existem nas partidas com com_armas). */
+  const CAMPOS_ARMAS = ['facadas', 'zeus', 'morreu_faca', 'morreu_zeus', 'wallbangs', 'noscopes', 'kills_smoke', 'kills_cego', 'tks'];
+  const NOMES_ARMA = { knife: 'Faca', taser: 'Zeus', ak47: 'AK-47', m4a1: 'M4A4', m4a1_silencer: 'M4A1-S', awp: 'AWP', ssg08: 'Scout', deagle: 'Deagle', glock: 'Glock', usp_silencer: 'USP-S', hkp2000: 'P2000', p250: 'P250', tec9: 'Tec-9', fiveseven: 'Five-SeveN', cz75a: 'CZ75', elite: 'Dual Berettas', revolver: 'R8', galilar: 'Galil', famas: 'FAMAS', sg556: 'SG 553', aug: 'AUG', mac10: 'MAC-10', mp9: 'MP9', mp7: 'MP7', mp5sd: 'MP5-SD', ump45: 'UMP-45', p90: 'P90', bizon: 'Bizon', nova: 'Nova', xm1014: 'XM1014', mag7: 'MAG-7', sawedoff: 'Sawed-Off', m249: 'M249', negev: 'Negev', g3sg1: 'G3SG1', scar20: 'SCAR-20', hegrenade: 'Granada', inferno: 'Molotov', molotov: 'Molotov', incgrenade: 'Incendiária', flashbang: 'Flash na cara', smokegrenade: 'Smoke na cara', decoy: 'Decoy', world: 'Gravidade', planted_c4: 'C4' };
+  const nomeArma = (a) => NOMES_ARMA[a] || a.replace(/_/g, ' ').toUpperCase();
 
   /** Recebe um item de data.json.partidas (um mapa jogado) e devolve a partida pronta. */
   function prepararPartida(p) {
@@ -152,6 +156,8 @@
     const js = (p.jogadores || []).filter((j) => j.time !== 'Spectator').map((j) => {
       const r = { id: String(j.id), nome: String(j.nome), time: String(j.time || ''), lado: j.lado };
       for (const c of CAMPOS) r[c] = num(j[c]);
+      for (const c of CAMPOS_ARMAS) r[c] = num(j[c]);
+      r.armas = p.com_armas && j.armas ? j.armas : null;
       r.kd = r.kills / Math.max(r.deaths, 1);
       r.hs_pct = r.kills ? 100 * r.head_shot_kills / r.kills : 0;
       r.multikills = r.enemy3ks + r.enemy4ks + r.enemy5ks;
@@ -178,7 +184,7 @@
     const m = {
       matchid: num(p.matchid), mapnumber: num(p.mapnumber), mapa: p.mapa || null,
       chave: p.mapnumber ? `${p.matchid}-${p.mapnumber}` : String(p.matchid),
-      js, times, temPlacar, placar, rounds, vence,
+      js, times, temPlacar, placar, rounds, vence, comArmas: !!p.com_armas,
       t: temData ? t : null,
       duracao: temData && !Number.isNaN(tFim) && tFim > t ? Math.round((tFim - t) / 60000) : null,
       semana: temData ? semanaDe(t) : PRE,
@@ -218,12 +224,14 @@
         let p = porJogador.get(r.id);
         if (!p) {
           p = { id: r.id, nome: r.nome, _ordem: -Infinity, partidas: 0, kills: 0, deaths: 0, assists: 0, dano: 0, hs: 0, entry_wins: 0, entry_count: 0,
-            v1_wins: 0, v1_count: 0, v2_wins: 0, v2_count: 0, multikills: 0, aces: 0, flash: 0, tiros: 0, acertos: 0, vitorias: 0, derrotas: 0, rounds: 0, dano_r: 0, primeira: null, ultima: null };
+            v1_wins: 0, v1_count: 0, v2_wins: 0, v2_count: 0, partidas_armas: 0, armas: {}, facadas: 0, zeus: 0, morreu_faca: 0, morreu_zeus: 0, wallbangs: 0, noscopes: 0, kills_smoke: 0, kills_cego: 0, tks: 0, multikills: 0, aces: 0, flash: 0, tiros: 0, acertos: 0, vitorias: 0, derrotas: 0, rounds: 0, dano_r: 0, primeira: null, ultima: null };
           porJogador.set(r.id, p);
         }
         if (ordem > p._ordem) { p._ordem = ordem; p.nome = r.nome; }
         p.partidas++; p.kills += r.kills; p.deaths += r.deaths; p.assists += r.assists; p.dano += r.damage; p.hs += r.head_shot_kills;
         p.entry_wins += r.entry_wins; p.entry_count += r.entry_count; p.v1_wins += r.v1_wins; p.v1_count += r.v1_count; p.v2_wins += r.v2_wins; p.v2_count += r.v2_count;
+        if (r.armas) { p.partidas_armas++; for (const [a, q] of Object.entries(r.armas)) p.armas[a] = (p.armas[a] || 0) + q; }
+        for (const c of CAMPOS_ARMAS) p[c] += r[c];
         p.multikills += r.multikills; p.aces += r.enemy5ks; p.flash += r.enemies_flashed; p.tiros += r.shots_fired_total; p.acertos += r.shots_on_target_total;
         if (r.venceu === true) p.vitorias++; else if (r.venceu === false) p.derrotas++;
         if (m.rounds) { p.rounds += m.rounds; p.dano_r += r.damage; }
@@ -339,6 +347,16 @@
       piadas: ['Frieza de geladeira de bar.', '1 contra 1 e o coração nem acelerou.', 'Clutch com a calma de quem está na fila do pão.', 'O adversário tremeu. Ele nem percebeu.'] },
     { chave: 'dupla', icone: '♠', titulo: 'Dois é Pouco', regra: 'Mais clutches 1 contra 2 vencidos.', total: 'v2_wins', fmt: (v) => plural(v, 'clutch 1v2', 'clutches 1v2'),
       piadas: ['Viu dois na frente e achou que era desconto.', 'Sozinho contra dupla e ainda sobrou bala.', 'Os dois adversários ainda estão discutindo de quem foi a culpa.', 'Matemática de quebrada: 1 é maior que 2.'] },
+    { chave: 'faca', icone: '†', titulo: 'Açougueiro', regra: 'Mais kills na faca.', total: 'facadas', fmt: (v) => plural(v, 'kill na faca', 'kills na faca'),
+      piadas: ['Economia total: pra que arma se tem faca?', 'Corre com a faca e volta com o troféu.', 'O adversário ainda está procurando de onde veio.', 'Açougue aberto 24 horas no servidor.'] },
+    { chave: 'zeus', icone: 'ϟ', titulo: 'Eletricista', regra: 'Mais kills de Zeus.', total: 'zeus', fmt: (v) => plural(v, 'kill de Zeus', 'kills de Zeus'),
+      piadas: ['Conta de luz do adversário chegou alta.', 'Choque de realidade em 200 volts.', 'Não paga a Enel, paga com Zeus.', 'Gambiarra elétrica que funciona.'] },
+    { chave: 'picadinho', icone: '✂', titulo: 'Picadinho', ruim: true, regra: 'Mais vezes morto na faca.', total: 'morreu_faca', fmt: (v) => plural(v, 'morte na faca', 'mortes na faca'),
+      piadas: ['Virou carne moída na frente de todo mundo.', 'Morreu pra faca. Nem bala gastaram.', 'O replay dessa vai passar no domingo.', 'Ouviu os passos e achou que era amigo.'] },
+    { chave: 'choque', icone: '⌁', titulo: 'Tomou Choque', ruim: true, regra: 'Mais vezes morto de Zeus.', total: 'morreu_zeus', fmt: (v) => plural(v, 'morte de Zeus', 'mortes de Zeus'),
+      piadas: ['Botou o dedo na tomada.', 'Cabelo em pé até agora.', 'Fritou que nem pastel de feira.', 'Morreu de Zeus. A família foi avisada.'] },
+    { chave: 'amigo', icone: '⚑', titulo: 'Fogo Amigo', ruim: true, regra: 'Mais kills em companheiro de time.', total: 'tks', fmt: (v) => plural(v, 'companheiro abatido', 'companheiros abatidos'),
+      piadas: ['Com um amigo desses, quem precisa de inimigo?', 'Confundiu a camisa. De novo.', 'Trabalha infiltrado pro outro time.', 'Ajudou o time adversário sem cobrar nada.'] },
     { chave: 'rolo', icone: '⚙', titulo: 'Rolo Compressor', regra: 'Mais rounds com 3 ou mais kills.', total: 'multikills', fmt: (v) => plural(v, 'round com 3+ kills', 'rounds com 3+ kills'),
       piadas: ['Passa por cima e nem pede desculpa.', 'Multikill no café da manhã.', 'Quando ele aparece, o round acaba.', 'Asfaltou o mapa inteiro.'] },
   ];
@@ -507,7 +525,7 @@
    * semFoto: não tenta fotos/<id>.jpg (usado para times sem "capitão").
    */
   /** Mascote do Bonde (o Pateta de quebrada da camisa), em PNG com fundo transparente. */
-  const MASCOTE_IMG = 'assets/mascote.png?v=202611300912';
+  const MASCOTE_IMG = 'assets/mascote.png?v=202611300917';
 
   function avatar(j, tam = 'sm', semFoto = false) {
     const caixa = el('span', 'av av-' + tam);
@@ -805,7 +823,7 @@
     ['premios', 'Prêmios', 'premios.html', ['M8 4h8v5a4 4 0 0 1-8 0z', 'M8 6H5a3 3 0 0 0 3 4', 'M16 6h3a3 3 0 0 1-3 4', 'M12 13v4', 'M8 21h8', 'M10 17h4v4h-4z']],
   ];
   // Logo fixo (texto estático, sem dados): o mascote sobre laranja.
-  const LOGO_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#E8742B"/><image href="assets/mascote.png?v=202611300912" x="3" y="3" width="34" height="38" preserveAspectRatio="xMidYMax meet"/></svg>';
+  const LOGO_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#E8742B"/><image href="assets/mascote.png?v=202611300917" x="3" y="3" width="34" height="38" preserveAspectRatio="xMidYMax meet"/></svg>';
 
   /** "há 12 min", "há 3 h", "em 29/11/2026". */
   function tempoRelativo(t) {
@@ -1076,7 +1094,7 @@
   window.Bonde = {
     CONFIG, PRE, PREMIOS, PREMIO_POR_CHAVE, PERIODOS,
     // utilidades
-    $, el, link, svgEl, num, fInt, fDec, fPct, fSaldo, plural, melhor, pior, topo, hashStr, escolher, params, url, urlJogador, urlPartida, urlMapa,
+    $, el, link, svgEl, num, nomeArma, fInt, fDec, fPct, fSaldo, plural, melhor, pior, topo, hashStr, escolher, params, url, urlJogador, urlPartida, urlMapa,
     // datas
     somaDias, semanaDe, diaDe, mesDe, intervaloSemana, rotuloSemana, rotuloDia, rotuloMes, fmtData, fmtHora, fmtDataHora, fmtCurto, nomeMapa, corCapa,
     // dados
