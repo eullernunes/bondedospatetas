@@ -826,7 +826,7 @@
     const mapasMob = link('mapas.html', 'mapas-mob', 'Mapas');
     if (menuAtual === 'mapas') mapasMob.setAttribute('aria-current', 'page');
     const upd = el('span', 'upd', 'Atualizado '); upd.append(el('span', 'atualizado', '…'));
-    hin.append(brand, nav, mapasMob, upd); header.append(hin);
+    hin.append(brand, nav, mapasMob, upd, botaoTema()); header.append(hin);
 
     const faixa = el('div', 'faixa-exemplo'); faixa.id = 'faixa-exemplo'; faixa.hidden = true; faixa.setAttribute('role', 'note');
     const fp = el('p', null, 'DADOS DE EXEMPLO: partidas, mapas e placares fictícios, só para visualizar o site');
@@ -877,6 +877,46 @@
     nav.append(ol); nav.hidden = false;
   }
   const titulo = (t) => { document.title = (t ? t + ' | ' : '') + 'Bonde dos Patetas'; };
+
+  /**
+   * Botão de tema. O site abre no escuro; o claro é <html data-tema="claro">,
+   * guardado em localStorage("bonde-tema"). Um script no <head> de cada página
+   * aplica a escolha antes da página aparecer, para não piscar.
+   */
+  function botaoTema() {
+    const SVG = 'http://www.w3.org/2000/svg';
+    const b = el('button', 'tema'); b.type = 'button';
+    const icone = (claro) => {
+      const svg = document.createElementNS(SVG, 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
+      svg.setAttribute('fill', 'none'); svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '2'); svg.setAttribute('stroke-linecap', 'round');
+      const add = (tag, attrs) => { const n = document.createElementNS(SVG, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); svg.append(n); };
+      if (claro) { // está no claro: mostra a lua (ir para o escuro)
+        add('path', { d: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z' });
+      } else {     // está no escuro: mostra o sol (ir para o claro)
+        add('circle', { cx: '12', cy: '12', r: '4' });
+        for (const [x1, y1, x2, y2] of [[12, 2, 12, 4], [12, 20, 12, 22], [2, 12, 4, 12], [20, 12, 22, 12], [4.9, 4.9, 6.3, 6.3], [17.7, 17.7, 19.1, 19.1], [4.9, 19.1, 6.3, 17.7], [17.7, 6.3, 19.1, 4.9]])
+          add('line', { x1, y1, x2, y2 });
+      }
+      return svg;
+    };
+    const atualizar = () => {
+      const claro = document.documentElement.dataset.tema === 'claro';
+      b.replaceChildren(icone(claro));
+      const rotulo = claro ? 'Usar tema escuro' : 'Usar tema claro';
+      b.setAttribute('aria-label', rotulo); b.title = rotulo;
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute('content', claro ? '#E8EBEF' : '#141821');
+    };
+    b.addEventListener('click', () => {
+      const claro = document.documentElement.dataset.tema !== 'claro';
+      if (claro) document.documentElement.dataset.tema = 'claro'; else delete document.documentElement.dataset.tema;
+      try { localStorage.setItem('bonde-tema', claro ? 'claro' : 'escuro'); } catch (e) { /* navegador sem armazenamento: vale só nesta visita */ }
+      atualizar();
+    });
+    atualizar();
+    return b;
+  }
 
   /** Preenche o killfeed. itens: [{ forte, resto, href? }]. Rola sozinho (ver rolarTicker). */
   function definirTicker(itens) {

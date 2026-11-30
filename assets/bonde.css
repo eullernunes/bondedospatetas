@@ -12,9 +12,26 @@
    Hierarquia de raio: figurinha 18, card de partida 14, pílula 999, tabela 0.
    ===================================================================== */
 
-/* ---------- Tokens: tema claro (padrão) ---------- */
+/* ---------- Tokens: tema escuro (padrão do site) ---------- */
 :root {
-  color-scheme: light dark;
+  color-scheme: dark;
+  --bg: #141821; --surface: #1C212C; --surface-2: #222835; --ink: #ECEFF4; --muted: #9AA3B2; --line: #2A3140; --hover: #252C3A;
+  --ct: #5B8BFF; --ct-ink: #8AACFF; --ct-soft: #1E2A47;
+  --tr: #F2B11B; --tr-ink: #F5C04A; --tr-soft: #3A2F16;
+  --bad: #E04848; --bad-ink: #FF7A7A; --bad-soft: #3A1F24;
+  --good: #1C9E69; --good-ink: #4AD29A; --good-soft: #163327;
+  --beak: #FF8A33;
+  --on-accent: #151A24; --on-strong: #FFFFFF;
+  --sticker-edge: #F4F6F9; --sticker-shadow: #05070B;
+  --kf-bg: rgba(8, 10, 15, .78); --kf-fg: #ECEFF4; --kf-fato: #FF9C9C;
+  --chip-md: #3A4252;
+  --display: "Bricolage Grotesque", "Arial Narrow", system-ui, sans-serif;
+  --body: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --head-h: 60px;
+}
+/* ---------- Tokens: tema claro (botão de tema no cabeçalho; fica salvo no navegador) ---------- */
+:root[data-tema="claro"] {
+  color-scheme: light;
   --bg: #E8EBEF; --surface: #FFFFFF; --surface-2: #F3F5F8; --ink: #151A24; --muted: #5D6675; --line: #D3D8DF; --hover: #EEF1F5;
   --ct: #3E74F0; --ct-ink: #2B5BD0; --ct-soft: #E3EBFD;
   --tr: #F2B11B; --tr-ink: #8A5F00; --tr-soft: #FDF1D3;
@@ -27,24 +44,6 @@
   --sticker-shadow: #151A24;       /* sombra chapada */
   --kf-bg: rgba(21, 26, 36, .86); --kf-fg: #F3F5F8; --kf-fato: #FF9C9C;
   --chip-md: #D9DEE6;
-  --display: "Bricolage Grotesque", "Arial Narrow", system-ui, sans-serif;
-  --body: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --head-h: 60px;
-}
-/* ---------- Tokens: tema escuro ---------- */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #141821; --surface: #1C212C; --surface-2: #222835; --ink: #ECEFF4; --muted: #9AA3B2; --line: #2A3140; --hover: #252C3A;
-    --ct: #5B8BFF; --ct-ink: #8AACFF; --ct-soft: #1E2A47;
-    --tr: #F2B11B; --tr-ink: #F5C04A; --tr-soft: #3A2F16;
-    --bad: #E04848; --bad-ink: #FF7A7A; --bad-soft: #3A1F24;
-    --good: #1C9E69; --good-ink: #4AD29A; --good-soft: #163327;
-    --beak: #FF8A33;
-    --on-accent: #151A24; --on-strong: #FFFFFF;
-    --sticker-edge: #F4F6F9; --sticker-shadow: #05070B;
-    --kf-bg: rgba(8, 10, 15, .78); --kf-fg: #ECEFF4; --kf-fato: #FF9C9C;
-    --chip-md: #3A4252;
-  }
 }
 
 /* ---------- Base ---------- */
@@ -70,6 +69,9 @@ nav.menu a { color: var(--muted); text-decoration: none; font-weight: 500; font-
 nav.menu a:hover { color: var(--ink); }
 nav.menu a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--tr); }
 .topbar .upd { margin-left: auto; color: var(--muted); font-size: 13px; white-space: nowrap; }
+.topbar .tema { flex: none; display: grid; place-items: center; width: 36px; height: 36px; margin-left: 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; padding: 0; }
+.topbar .tema:hover { background: var(--hover); }
+.topbar .tema svg { width: 18px; height: 18px; }
 .topbar .mapas-mob { display: none; }
 .abas { display: none; }
 
@@ -151,6 +153,8 @@ a.fig:hover { transform: rotate(var(--rot, 0deg)) translateY(-2px); }
 .fig.flash .val, .fig.flash .jk { color: #4A5160; }
 .fig.flash .pl, .fig.flash .titulo { color: #151A24; }
 .fig.flash .icone { background: #FFF6D6; }
+.fig.flash { --ink: #151A24; --muted: #4A5160; --ct-ink: #2B5BD0; --tr-ink: #8A5F00; --bad-ink: #C02A2A; --good-ink: #0B7A4F; color-scheme: light; }
+.fig.flash a { color: #151A24; }
 
 /* ---------- Holográfica (o elemento ousado) ---------- */
 .holo { --mx: 50%; --my: 50%; --rx: 0deg; --ry: 0deg; isolation: isolate; }
