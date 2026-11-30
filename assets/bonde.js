@@ -611,8 +611,8 @@
     const [t1, t2] = m.times;
     const lado = (t, cls, n) => {
       const w = el('span', 'tm ' + cls + (m.vence && m.vence !== n ? ' perde' : ''));
-      const nome = el('span', 't', t.nome); const av = avatarTime(t); const barra = el('i', 'lado');
-      if (cls === 'a') w.append(nome, av, barra); else w.append(barra, av, nome);
+      const nome = el('span', 't', t.nome); const barra = el('i', 'lado');
+      if (cls === 'a') w.append(nome, barra); else w.append(barra, nome);
       return w;
     };
     const mp = el('span', 'mp');
@@ -973,7 +973,7 @@
           const completo = M.geradoEm ? fmtDataHora(M.geradoEm) : 'data desconhecida';
           for (const s of document.querySelectorAll('.atualizado')) { s.textContent = M.geradoEm ? tempoRelativo(M.geradoEm) : 'em data desconhecida'; s.parentElement.title = 'Atualizado em ' + completo; }
           for (const s of document.querySelectorAll('.atualizado-full')) s.textContent = completo;
-          $('fonte').textContent = M.fonte ? ` (${{ mysql: 'banco do servidor', csv: 'arquivos CSV', exemplo: 'exemplo fictício' }[M.fonte] || M.fonte})` : '';
+          $('fonte').textContent = M.fonte ? ` (${{ mysql: 'banco do servidor', sqlite: 'banco do servidor', csv: 'arquivos CSV', exemplo: 'exemplo fictício' }[M.fonte] || M.fonte})` : '';
           definirTicker(manchetes(M));
           main.replaceChildren();
           try { render(M, main); } catch (e) { if (e instanceof NaoEncontrado) estadoNaoEncontrado(main, e); else throw e; }
