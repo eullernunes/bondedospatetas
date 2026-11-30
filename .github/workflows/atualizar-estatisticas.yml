@@ -24,6 +24,8 @@ jobs:
       DB_NAME: ${{ secrets.DB_NAME }}
       DB_CA_PEM: ${{ secrets.DB_CA_PEM }}
       BONDE_SALT: ${{ secrets.BONDE_SALT }}
+      FIREGAMES_KEY: ${{ secrets.FIREGAMES_KEY }}       # opcional: baixa o kills.jsonl (armas)
+      FIREGAMES_SERVIDOR: ${{ secrets.FIREGAMES_SERVIDOR }}
     steps:
       - name: Banco configurado?
         id: cfg
@@ -43,11 +45,24 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Baixar kills do servidor (armas)
+        if: steps.cfg.outputs.ok == 'true' && env.FIREGAMES_KEY != ''
+        continue-on-error: true   # se a FireGames falhar, o site atualiza sem as armas novas
+        run: |
+          curl -sf --max-time 30 -H "Authorization: Bearer $FIREGAMES_KEY" \
+            "https://firegamesnetwork.com/api/v1/hosting/servers/$FIREGAMES_SERVIDOR/files/contents?file=/game/csgo/cfg/BondeKills/kills.jsonl" \
+            | python -c "import sys,json; d=json.load(sys.stdin)['data']; sys.stdout.write(d if isinstance(d,str) else d['content'])" > kills.jsonl
+          echo "kills.jsonl: $(wc -l < kills.jsonl) kills"
+
       - name: Exportar partidas do banco
         if: steps.cfg.outputs.ok == 'true'
         run: |
           pip install --quiet pymysql==1.1.1
-          python scripts/export_data.py --mysql data.json
+          if [ -s kills.jsonl ]; then
+            python scripts/export_data.py --mysql data.json --kills kills.jsonl
+          else
+            python scripts/export_data.py --mysql data.json
+          fi
 
       - name: Publicar se mudou
         if: steps.cfg.outputs.ok == 'true'

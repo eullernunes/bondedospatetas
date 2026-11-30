@@ -149,6 +149,7 @@ export class Partida {
           p.ativa = false;
           p.fim = agora;
           p.vencedor = ev.winner?.team || null;
+          await this.dispararRobo();
         }
         break;
       }
@@ -158,6 +159,24 @@ export class Partida {
       default:
         // series_start, side_picked e outros: só marcam atividade
         if (e.partida) e.partida.ultimo_evento = agora;
+    }
+  }
+
+  /**
+   * Fim de mapa: pede ao GitHub para rodar já o robô "Atualizar estatísticas", que lê o banco
+   * e publica o site. Sem GITHUB_TOKEN configurado, não faz nada (o robô roda a cada 15 min).
+   */
+  async dispararRobo() {
+    if (!this.env.GITHUB_TOKEN || !this.env.GITHUB_REPO) return;
+    try {
+      const r = await fetch(`https://api.github.com/repos/${this.env.GITHUB_REPO}/actions/workflows/atualizar-estatisticas.yml/dispatches`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${this.env.GITHUB_TOKEN}`, Accept: 'application/vnd.github+json', 'User-Agent': 'bonde-aovivo', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ref: 'main' }),
+      });
+      this.estado.ultimo_robo = { em: new Date().toISOString(), status: r.status };
+    } catch (e) {
+      this.estado.ultimo_robo = { em: new Date().toISOString(), erro: String(e).slice(0, 120) };
     }
   }
 

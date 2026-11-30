@@ -5,6 +5,6 @@
   "compatibility_date": "2026-11-01",
   "durable_objects": { "bindings": [{ "name": "PARTIDA", "class_name": "Partida" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Partida"] }],
-  "vars": { "ORIGENS": "https://bondedospatetas.com.br,http://127.0.0.1:8770" }
-  // Segredos (npx wrangler secret put ...): CHAVE_SERVIDOR, BONDE_SALT
+  "vars": { "ORIGENS": "https://bondedospatetas.com.br,http://127.0.0.1:8770", "GITHUB_REPO": "eullernunes/bondedospatetas" }
+  // Segredos (npx wrangler secret put ...): CHAVE_SERVIDOR, BONDE_SALT, GITHUB_TOKEN (opcional)
 }
