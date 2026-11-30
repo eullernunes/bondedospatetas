@@ -172,10 +172,14 @@ a.fig:hover { transform: rotate(var(--rot, 0deg)) translateY(-2px); }
 /* ---------- Avatar (pato com iniciais, ou foto) ---------- */
 .av { position: relative; display: inline-block; flex: none; width: 28px; height: 28px; border-radius: 8px; overflow: hidden; background: var(--cor, #F2B11B); }
 .av svg { display: block; width: 100%; height: 100%; }
-.av .av-pato { fill: rgba(21, 26, 36, .16); }
-.av .av-bico { fill: var(--beak); stroke: #151A24; stroke-width: .7; }
-.av .av-olho { fill: #151A24; }
-.av .av-ini { fill: #151A24; font-family: var(--display); font-weight: 800; font-size: 14px; }
+.av .m-corpo, .av .m-cabeca, .av .m-focinho { fill: rgba(21, 26, 36, .16); }
+.av .m-orelha { fill: rgba(21, 26, 36, .3); }
+.av .m-bone, .av .m-nariz, .av .m-olho { fill: #151A24; }
+.av .m-dente { fill: #FFFFFF; stroke: #151A24; stroke-width: .45; }
+.av .m-boca, .av .m-sobrancelha { fill: none; stroke: #151A24; stroke-width: .8; stroke-linecap: round; }
+.av .m-corrente { fill: none; stroke: #FFD23F; stroke-width: 1.5; stroke-linecap: round; }
+.av .m-medalha { fill: #FFD23F; stroke: #151A24; stroke-width: .5; }
+.av .av-ini { fill: #151A24; font-family: var(--display); font-weight: 800; font-size: 11px; }
 .av-sm .av-ini { font-size: 19px; }
 .av .av-foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .av-md { width: 44px; height: 44px; border-radius: 10px; }
@@ -541,3 +545,15 @@ footer nav a:hover { color: var(--ink); }
 .pcard .av-xl { aspect-ratio: 5 / 4; }
 .mcard dl { grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr) minmax(0, 1fr); }
 .mcard dd { white-space: nowrap; }
+
+/* ---------- Sobre o Bonde ---------- */
+.sobre { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 40px; align-items: start; margin-top: 24px; }
+.sobre-arte { margin: 0; }
+.sobre-arte img { display: block; width: 100%; height: auto; border: 6px solid var(--sticker-edge); border-radius: 18px; box-shadow: 3px 4px 0 1px var(--sticker-shadow); transform: rotate(-1deg); }
+.sobre-arte figcaption { margin-top: 14px; color: var(--muted); font-size: 13px; }
+.sobre-texto { display: grid; gap: 10px; max-width: 60ch; }
+.sobre-texto h2 { font-size: 21px; margin-top: 14px; }
+.sobre-texto h2:first-child { margin-top: 0; }
+.sobre-texto p { margin: 0; color: var(--ink); }
+.sobre-mascote { width: 120px; height: 120px; border: 5px solid var(--sticker-edge); border-radius: 18px; box-shadow: 3px 4px 0 1px var(--sticker-shadow); transform: rotate(2deg); }
+@media (max-width: 760px) { .sobre { grid-template-columns: 1fr; gap: 28px; } }

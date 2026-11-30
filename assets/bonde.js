@@ -500,24 +500,45 @@
   }
 
   /**
-   * Avatar de jogador: um pato estilizado com as iniciais, na cor fixa do id.
-   * tam: 'sm' (só iniciais e bico), 'md', 'lg', 'xl' (ocupa a largura da figurinha).
+   * Avatar de jogador: o mascote do Bonde com as iniciais, na cor fixa do id.
+   * tam: 'sm' (só iniciais), 'md', 'lg', 'xl' (ocupa a largura da figurinha).
    * semFoto: não tenta fotos/<id>.jpg (usado para times sem "capitão").
    */
+  /**
+   * Mascote do Bonde: vira-lata caramelo pateta, de boné aba reta virado para trás,
+   * orelhona caída, dentes de coelho e corrente de ouro. Desenho original do site.
+   * Coordenadas num quadro 40x40. A classe define a cor (silhueta nos avatares).
+   */
+  const MASCOTE = [
+    ['path', 'm-corpo', { d: 'M8.5 40c0-6.2 4-9.8 9.4-10.6h7.4c5.4.8 9.2 4.4 9.2 10.6z' }],
+    ['path', 'm-corpo', { d: 'M17.6 27.2h7.2v3.4h-7.2z' }],
+    ['ellipse', 'm-cabeca', { cx: 21, cy: 19.6, rx: 8.2, ry: 8.4 }],
+    ['ellipse', 'm-focinho', { cx: 28.6, cy: 22.4, rx: 6.4, ry: 3.9 }],
+    ['path', 'm-orelha', { d: 'M14.2 15.6c-3.4 1.2-5 5.6-4.4 11 .3 2.9 1.5 4.8 3.4 5.2 1.7-3.3 2.3-8.8 1-16.2z' }],
+    ['path', 'm-bone', { d: 'M12.6 14.2c.4-5.6 4.4-8.8 9.2-8.8 4.6 0 8.2 3.1 8.6 7.9z' }],
+    ['path', 'm-bone', { d: 'M13.2 12.4h-5c-.7 0-.9.9-.3 1.2l1.4.9h4.1z' }],
+    ['circle', 'm-nariz', { cx: 34.4, cy: 21, r: 1.8 }],
+    ['path', 'm-dente', { d: 'M28.4 25.4h1.7v2.6h-1.7zM30.3 25.4h1.7v2.6h-1.7z' }],
+    ['path', 'm-boca', { d: 'M25.4 24.6c1.6 1 4.6 1.2 7 .2' }],
+    ['circle', 'm-olho', { cx: 24.4, cy: 17.4, r: 1.45 }],
+    ['path', 'm-sobrancelha', { d: 'M22.4 16.2c1.2-.5 2.7-.5 3.9.1' }],
+    ['path', 'm-corrente', { d: 'M14.5 30.6c2.6 3.3 10 3.3 12.6 0' }],
+    ['circle', 'm-medalha', { cx: 20.8, cy: 34.6, r: 1.9 }],
+  ];
+
   function avatar(j, tam = 'sm', semFoto = false) {
     const caixa = el('span', 'av av-' + tam);
     caixa.setAttribute('aria-hidden', 'true');
     caixa.style.setProperty('--cor', CORES_AVATAR[hashStr(j.id || j.nome) % CORES_AVATAR.length]);
     const s = svgEl('svg', { viewBox: '0 0 40 40', focusable: 'false' });
     if (tam === 'sm') {
-      s.append(svgEl('path', { class: 'av-bico', d: 'M35 22l6-1.6v5.2z' }));
-      s.append(svgEl('text', { class: 'av-ini', x: 19, y: 27, 'text-anchor': 'middle' }, iniciais(j.nome)));
+      s.append(svgEl('text', { class: 'av-ini', x: 20, y: 27, 'text-anchor': 'middle' }, iniciais(j.nome)));
     } else {
-      // silhueta do pato (cabeça + peito), bico laranja e olho
-      s.append(svgEl('path', { class: 'av-pato', d: 'M14 40c0-7 3-11 8-12.5-3-2-4.5-5-4-8.5.8-5 5.6-8 10.4-7 5 1 7.6 5.6 6.8 10.4-.4 2.4-1.8 4.2-3.6 5.4 4.4 1.6 7.4 6 7.4 12.2z' }));
-      s.append(svgEl('path', { class: 'av-bico', d: 'M34.6 18.2l5.4 1.2v3.2l-6 .6z' }));
-      s.append(svgEl('circle', { class: 'av-olho', cx: 30.2, cy: 17, r: 1.5 }));
-      s.append(svgEl('text', { class: 'av-ini', x: 3, y: 15 }, iniciais(j.nome)));
+      // mascote do Bonde (vira-lata caramelo de boné, dentes de coelho e corrente) em silhueta
+      const g = svgEl('g', { transform: 'translate(9,8) scale(.84)' });
+      for (const [tag, cls, attrs] of MASCOTE) g.append(svgEl(tag, Object.assign({ class: cls }, attrs)));
+      s.append(g);
+      s.append(svgEl('text', { class: 'av-ini', x: 3, y: 13 }, iniciais(j.nome)));
     }
     caixa.append(s);
     if (!semFoto && j.id) registrarFoto(j.id, caixa);
@@ -799,8 +820,8 @@
     ['estatisticas', 'Ranking', 'estatisticas.html', ['M6 20V11', 'M12 20V4', 'M18 20v-6']],
     ['premios', 'Prêmios', 'premios.html', ['M8 4h8v5a4 4 0 0 1-8 0z', 'M8 6H5a3 3 0 0 0 3 4', 'M16 6h3a3 3 0 0 1-3 4', 'M12 13v4', 'M8 21h8', 'M10 17h4v4h-4z']],
   ];
-  // Logo fixo (texto estático, sem dados): cabeça de pato com olho de mira, sobre amarelo.
-  const LOGO_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#F2B11B"/><path d="M8 40c0-6 3-10 8-11.5-3-2-4.4-5.2-3.6-8.6 1-4.6 5.6-7.4 10.2-6.4 4.8 1 7.4 5.4 6.6 10l7.4 2.2c1 .3 1 1.4 0 1.8l-7.6 2.6c-.6 4.4-3.2 8-7.6 9.9H8z" fill="#151A24" opacity=".9"/><path d="M29.4 23.4l8.2 2.4-8.6 2.8z" fill="#FF7A1A"/><circle cx="22.6" cy="19.2" r="3.4" fill="none" stroke="#F2B11B" stroke-width="1.4"/><path d="M22.6 14.4v2M22.6 22v2M17.8 19.2h2M25.4 19.2h2" stroke="#F2B11B" stroke-width="1.4" stroke-linecap="round"/></svg>';
+  // Logo fixo (texto estático, sem dados): o mascote colorido sobre laranja.
+  const LOGO_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#E8742B"/><path d="M8.5 40c0-6.2 4-9.8 9.4-10.6h7.4c5.4.8 9.2 4.4 9.2 10.6z" fill="#B8692C"/><path d="M14.5 30.6c2.6 3.3 10 3.3 12.6 0" fill="none" stroke="#FFD23F" stroke-width="1.5" stroke-linecap="round"/><circle cx="20.8" cy="34.6" r="1.9" fill="#FFD23F" stroke="#151A24" stroke-width=".5"/><path d="M17.6 27.2h7.2v3.4h-7.2z" fill="#B8692C"/><ellipse cx="21" cy="19.6" rx="8.2" ry="8.4" fill="#C98A3E"/><ellipse cx="28.6" cy="22.4" rx="6.4" ry="3.9" fill="#E9BC7E"/><circle cx="34.4" cy="21" r="1.8" fill="#151A24"/><path d="M28.4 25.4h1.7v2.6h-1.7zM30.3 25.4h1.7v2.6h-1.7z" fill="#FFFFFF" stroke="#151A24" stroke-width=".45"/><path d="M25.4 24.6c1.6 1 4.6 1.2 7 .2" fill="none" stroke="#151A24" stroke-width=".7" stroke-linecap="round"/><circle cx="24.4" cy="17.4" r="1.45" fill="#151A24"/><path d="M22.4 16.2c1.2-.5 2.7-.5 3.9.1" fill="none" stroke="#151A24" stroke-width=".9" stroke-linecap="round"/><path d="M14.2 15.6c-3.4 1.2-5 5.6-4.4 11 .3 2.9 1.5 4.8 3.4 5.2 1.7-3.3 2.3-8.8 1-16.2z" fill="#6B3E1D"/><path d="M12.6 14.2c.4-5.6 4.4-8.8 9.2-8.8 4.6 0 8.2 3.1 8.6 7.9z" fill="#151A24"/><path d="M13.2 12.4h-5c-.7 0-.9.9-.3 1.2l1.4.9h4.1z" fill="#151A24"/><path d="M15.4 9.6l3.4-1.8 1.4 2.4" fill="none" stroke="#FFD23F" stroke-width=".8" stroke-linecap="round"/></svg>';
 
   /** "há 12 min", "há 3 h", "em 29/11/2026". */
   function tempoRelativo(t) {
@@ -843,10 +864,10 @@
     const footer = el('footer'); const fin = el('div', 'in');
     const fnav = el('nav'); fnav.setAttribute('aria-label', 'Rodapé');
     for (const [, txt, href] of MENU) fnav.append(link(href, null, txt));
-    fnav.append(link('estatisticas.html#glossario', null, 'Glossário'));
+    fnav.append(link('estatisticas.html#glossario', null, 'Glossário'), link('sobre.html', null, 'Sobre o Bonde'));
     const linhaFonte = el('span', null, 'Servidor de CS2 do Bonde, com dados do MatchZy'); const fonte = el('span'); fonte.id = 'fonte'; linhaFonte.append(fonte, '. Atualizado em ');
     linhaFonte.append(el('span', 'atualizado-full', '…'), '.');
-    fin.append(el('span', 'sl', 'Nenhum pato foi ferido na produção deste site. Só o K/D.'), fnav, linhaFonte,
+    fin.append(el('span', 'sl', 'Nenhum pateta foi ferido na produção deste site. Só o K/D.'), fnav, linhaFonte,
       el('span', null, 'Site de zoeira entre amigos, sem ligação com nenhum portal, campeonato ou empresa. O Rating Pateta é invenção nossa.'));
     footer.append(fin);
 
@@ -995,7 +1016,7 @@
   }
   function estadoNaoEncontrado(main, e) {
     const d = el('div', 'estado'); d.setAttribute('role', 'alert');
-    d.append(el('span', 'grande', '404'), el('b', null, e.titulo), el('span', null, e.texto || 'Esse endereço não leva a lugar nenhum. Nem o pato achou.'));
+    d.append(el('span', 'grande', '404'), el('b', null, e.titulo), el('span', null, e.texto || 'Esse endereço não leva a lugar nenhum. Nem o Caramelo achou.'));
     if (e.volta) d.append(link(e.volta[1], null, e.volta[0]));
     main.replaceChildren(d);
     titulo('Não encontrado');
