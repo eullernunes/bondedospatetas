@@ -2,6 +2,7 @@
 
 Uso:
   python export_data.py --csv <pasta_com_csvs> <saida/data.json>
+  python export_data.py --sqlite <matchzy.db> <saida/data.json>
   python export_data.py --mysql <saida/data.json>
 
 No modo --mysql, a conexão vem destas variáveis de ambiente:
@@ -128,6 +129,33 @@ def de_csv(pasta):
     return montar(list(mapas.values()), jog, "csv")
 
 
+# Só mapas que terminaram (winner preenchido): ignora partidas abandonadas,
+# reiniciadas ou de teste, que ficam com winner vazio.
+SQL_MAPAS = """
+    SELECT mp.matchid, mp.mapnumber, mp.mapname, mp.start_time, mp.end_time, mp.winner,
+           mp.team1_score, mp.team2_score, m.team1_name, m.team2_name
+    FROM matchzy_stats_maps mp
+    JOIN matchzy_stats_matches m ON m.matchid = mp.matchid
+    WHERE mp.winner <> ''
+"""
+SQL_JOGADORES = "SELECT * FROM matchzy_stats_players"
+
+
+def de_sqlite(caminho):
+    import sqlite3
+    conn = sqlite3.connect(f"file:{caminho}?mode=ro", uri=True)
+    conn.row_factory = sqlite3.Row
+    try:
+        mapas = [dict(r) for r in conn.execute(SQL_MAPAS)]
+        jog = {}
+        for r in conn.execute(SQL_JOGADORES):
+            r = dict(r)
+            jog.setdefault((r["matchid"], r["mapnumber"]), []).append(r)
+    finally:
+        conn.close()
+    return montar(mapas, jog, "sqlite")
+
+
 def de_mysql():
     import pymysql
     ca_file = os.environ.get("DB_CA_FILE")
@@ -145,14 +173,9 @@ def de_mysql():
     )
     try:
         with conn.cursor() as c:
-            c.execute("""
-                SELECT mp.matchid, mp.mapnumber, mp.mapname, mp.start_time, mp.end_time, mp.winner,
-                       mp.team1_score, mp.team2_score, m.team1_name, m.team2_name
-                FROM matchzy_stats_maps mp
-                JOIN matchzy_stats_matches m ON m.matchid = mp.matchid
-            """)
+            c.execute(SQL_MAPAS)
             mapas = c.fetchall()
-            c.execute("SELECT * FROM matchzy_stats_players")
+            c.execute(SQL_JOGADORES)
             jog = {}
             for r in c.fetchall():
                 jog.setdefault((r["matchid"], r["mapnumber"]), []).append(r)
@@ -166,6 +189,8 @@ def de_mysql():
 def main(argv):
     if len(argv) == 3 and argv[0] == "--csv":
         dados, saida = de_csv(argv[1]), argv[2]
+    elif len(argv) == 3 and argv[0] == "--sqlite":
+        dados, saida = de_sqlite(argv[1]), argv[2]
     elif len(argv) == 2 and argv[0] == "--mysql":
         dados, saida = de_mysql(), argv[1]
     else:
