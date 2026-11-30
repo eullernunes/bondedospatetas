@@ -1,5 +1,5 @@
 // Rotas de login com a Steam e o controle de quem pode ver o ao vivo.
-import { urlEntrarSteam, verificarRetornoSteam, voltaSegura } from './steam.js';
+import { urlEntrarSteam, verificarRetornoSteam, voltaSegura, nonceRecente } from './steam.js';
 import { novoIdSessao, hashSessao, cookieSessao, cookieApagar, lerCookie } from './sessao.js';
 import { codigoJogador, statusInicial, nomeConvidado } from './acesso.js';
 import * as banco from './banco.js';
@@ -74,7 +74,7 @@ export async function rotaRetorno(url, env) {
   const steamid = await verificarRetornoSteam(url.searchParams, urlRetorno(env, volta), fetchSteam);
   if (!steamid) return falhou();
   const nonce = url.searchParams.get('openid.response_nonce');
-  if (!nonce || !(await banco.usarNonce(env.BANCO, nonce))) return falhou();
+  if (!nonceRecente(nonce) || !(await banco.usarNonce(env.BANCO, nonce))) return falhou();
   await banco.limparVencidos(env.BANCO);
 
   const codigo = await codigoJogador(steamid, env.BONDE_SALT);

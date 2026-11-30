@@ -47,3 +47,15 @@ export async function verificarRetornoSteam(params, retornoUrl, fetchFn = fetch)
 export function voltaSegura(volta) {
   return typeof volta === 'string' && volta.startsWith('/') && !volta.startsWith('//') && !volta.startsWith('/\\') ? volta : '/';
 }
+
+/**
+ * A Steam põe a hora no começo do response_nonce ("2026-11-30T20:08:00Zxyz").
+ * Só aceita resposta dos últimos 10 min (e até 1 min "no futuro", por diferença de relógio):
+ * assim um link de volta antigo não serve para entrar, mesmo depois que o nonce sai do banco.
+ */
+export function nonceRecente(nonce, agoraMs = Date.now()) {
+  const m = /^(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ)/.exec(nonce || '');
+  if (!m) return false;
+  const t = Date.parse(m[1]);
+  return !Number.isNaN(t) && t <= agoraMs + 60 * 1000 && agoraMs - t <= 10 * 60 * 1000;
+}

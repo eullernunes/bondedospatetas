@@ -80,3 +80,13 @@ test('voltaSegura só aceita caminho do próprio site', () => {
   assert.equal(voltaSegura('https://evil.com'), '/');
   assert.equal(voltaSegura(null), '/');
 });
+
+import { nonceRecente } from '../src/steam.js';
+test('nonceRecente aceita nonce dos últimos minutos e recusa velho, futuro ou sem data', () => {
+  const agora = Date.parse('2026-11-30T20:10:00Z');
+  assert.equal(nonceRecente('2026-11-30T20:08:00Zabc', agora), true);
+  assert.equal(nonceRecente('2026-11-30T19:50:00Zabc', agora), false); // 20 min atrás
+  assert.equal(nonceRecente('2026-11-30T20:15:00Zabc', agora), false); // 5 min no futuro
+  assert.equal(nonceRecente('semdata', agora), false);
+  assert.equal(nonceRecente(null, agora), false);
+});

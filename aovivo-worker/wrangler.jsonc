@@ -7,7 +7,8 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Partida"] }],
   "d1_databases": [{ "binding": "BANCO", "database_name": "bonde", "database_id": "90aa1375-eff4-4223-b86f-1964403b50a2" }],
   "vars": {
-    "ORIGENS": "https://bondedospatetas.com.br,http://127.0.0.1:8770",
+    // Só o site de verdade. A origem local de teste (127.0.0.1:8770) fica no .dev.vars.
+    "ORIGENS": "https://bondedospatetas.com.br",
     "GITHUB_REPO": "eullernunes/bondedospatetas",
     "SITE_URL": "https://bondedospatetas.com.br",
     "API_URL": "https://api.bondedospatetas.com.br"
