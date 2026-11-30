@@ -633,3 +633,8 @@ footer nav a:hover { color: var(--ink); }
 @media (max-width: 900px) { .av-corpo { grid-template-columns: 1fr; } .av-status .quando { margin-left: 0; } }
 .aovivo > *, .av-corpo > *, .av-times > * { min-width: 0; }
 @media (max-width: 600px) { .av-placar { padding: 16px 10px 14px; } .av-kf li { font-size: 13px; } }
+.av-status .modo { padding: 2px 8px; border-radius: 6px; background: var(--surface-2); color: var(--ink); font-weight: 600; font-size: 13px; }
+.pl.morto, .pl.morto .nm { opacity: .45; }
+.pl.morto .nm { text-decoration: line-through; text-decoration-thickness: 1px; }
+.av-sem .av-time h3 { margin: 18px 0 6px; font-size: 18px; }
+.av-sem .av-time.lado-ct h3 { color: var(--ct-ink); } .av-sem .av-time.lado-t h3 { color: var(--tr-ink); }

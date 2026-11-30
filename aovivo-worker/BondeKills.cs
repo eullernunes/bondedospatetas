@@ -1,0 +1,153 @@
+// Bonde Kills: registra cada kill (com a arma) para o site do Bonde dos Patetas.
+//
+// 1) Arquivo: game/csgo/cfg/BondeKills/kills.jsonl, uma kill por linha (JSON).
+//    Kills do aquecimento não são gravadas. O exportador do site só usa as kills
+//    que caem dentro de um mapa que o MatchZy registrou (início/fim e nome do mapa).
+// 2) Ao vivo (opcional, desde a 2.0): se "AoVivoUrl" e "AoVivoChave" estiverem no config
+//    (addons/counterstrikesharp/configs/plugins/BondeKills/BondeKills.json), manda para o
+//    serviço ao vivo cada kill e, a cada 10 s (e no fim de cada round), um "sinal de vida" com o
+//    modo, o mapa, o placar e o placar de cada jogador (o mesmo do TAB). Nada que ajude ghosting:
+//    sem dinheiro, armas, vida ou posição.
+//    O envio é feito fora da thread do jogo e nunca trava a partida: se falhar, só ignora.
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using CounterStrikeSharp.API;
+using CounterStrikeSharp.API.Core;
+using CounterStrikeSharp.API.Modules.Timers;
+
+namespace BondeKills;
+
+public class BondeKillsConfig : BasePluginConfig
+{
+    [JsonPropertyName("AoVivoUrl")] public string AoVivoUrl { get; set; } = "";
+    [JsonPropertyName("AoVivoChave")] public string AoVivoChave { get; set; } = "";
+}
+
+public class BondeKills : BasePlugin, IPluginConfig<BondeKillsConfig>
+{
+    public override string ModuleName => "Bonde Kills";
+    public override string ModuleVersion => "2.1.0";
+    public override string ModuleAuthor => "Bonde dos Patetas";
+    public override string ModuleDescription => "Registra kills com a arma usada e manda para o ao vivo";
+
+    public BondeKillsConfig Config { get; set; } = new();
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(5) };
+    private string _arquivo = "";
+    private string _modo = "";
+
+    public void OnConfigParsed(BondeKillsConfig config) => Config = config;
+
+    private bool AoVivoLigado => !string.IsNullOrWhiteSpace(Config.AoVivoUrl) && !string.IsNullOrWhiteSpace(Config.AoVivoChave);
+
+    public override void Load(bool hotReload)
+    {
+        var pasta = Path.Join(Server.GameDirectory, "csgo", "cfg", "BondeKills");
+        Directory.CreateDirectory(pasta);
+        _arquivo = Path.Join(pasta, "kills.jsonl");
+        RegisterEventHandler<EventPlayerDeath>(AoMorrer);
+        RegisterEventHandler<EventRoundEnd>((ev, info) => { AddTimer(1f, SinalDeVida); return HookResult.Continue; });
+        // Cada cfg de modo roda css_gamemode "Nome" (GameModeManager): guarda o nome do modo.
+        AddCommandListener("css_gamemode", (player, info) =>
+        {
+            if (info.ArgCount > 1) _modo = info.ArgString.Trim().Trim('"');
+            return HookResult.Continue;
+        });
+        AddTimer(10f, SinalDeVida, TimerFlags.REPEAT);
+        Console.WriteLine($"[BondeKills] gravando em {_arquivo}; ao vivo {(AoVivoLigado ? "ligado" : "desligado")}");
+    }
+
+    private static CCSGameRules? Regras() =>
+        Utilities.FindAllEntitiesByDesignerName<CCSGameRulesProxy>("cs_gamerules").FirstOrDefault()?.GameRules;
+
+    private static object? Jogador(CCSPlayerController? p) =>
+        p is { IsValid: true }
+            ? new { steamid = p.IsBot ? "BOT" : p.SteamID.ToString(), nome = p.PlayerName, time = (int)p.TeamNum }
+            : null;
+
+    private HookResult AoMorrer(EventPlayerDeath ev, GameEventInfo info)
+    {
+        try
+        {
+            var regras = Regras();
+            if (regras == null || regras.WarmupPeriod) return HookResult.Continue;
+
+            var linha = new
+            {
+                t = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ"),
+                mapa = Server.MapName,
+                round = regras.TotalRoundsPlayed + 1,
+                matador = Jogador(ev.Attacker),
+                vitima = Jogador(ev.Userid),
+                assist = Jogador(ev.Assister),
+                arma = ev.Weapon,
+                hs = ev.Headshot,
+                wallbang = ev.Penetrated > 0,
+                noscope = ev.Noscope,
+                smoke = ev.Thrusmoke,
+                cego = ev.Attackerblind,
+                flash_assist = ev.Assistedflash,
+                distancia = Math.Round(ev.Distance, 1),
+            };
+            var json = JsonSerializer.Serialize(linha);
+            File.AppendAllText(_arquivo, json + "\n");
+            if (AoVivoLigado) Enviar(json.Insert(1, "\"tipo\":\"kill\","));
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[BondeKills] erro ao gravar kill: {e.Message}");
+        }
+        return HookResult.Continue;
+    }
+
+    private void SinalDeVida()
+    {
+        if (!AoVivoLigado) return;
+        try
+        {
+            var regras = Regras();
+            var jogadores = Utilities.GetPlayers()
+                .Where(p => p is { IsValid: true, IsHLTV: false } && p.Connected == PlayerConnectedState.PlayerConnected)
+                .Select(p =>
+                {
+                    var st = p.ActionTrackingServices?.MatchStats;
+                    return new
+                    {
+                        steamid = p.IsBot ? "BOT" : p.SteamID.ToString(), nome = p.PlayerName, time = (int)p.TeamNum,
+                        k = st?.Kills ?? 0, d = st?.Deaths ?? 0, a = st?.Assists ?? 0, dano = st?.Damage ?? 0,
+                        hs = st?.HeadShotKills ?? 0, mvp = p.MVPs, vivo = p.PawnIsAlive,
+                    };
+                }).ToList();
+            var times = Utilities.FindAllEntitiesByDesignerName<CTeam>("cs_team_manager")
+                .Where(t => t.TeamNum == 2 || t.TeamNum == 3)
+                .ToDictionary(t => t.TeamNum == 3 ? "ct" : "t", t => t.Score);
+            var status = new
+            {
+                tipo = "status", modo = _modo, mapa = Server.MapName, aquecimento = regras?.WarmupPeriod ?? false,
+                round = (regras?.TotalRoundsPlayed ?? 0) + 1, placar = times, jogadores,
+            };
+            Enviar(JsonSerializer.Serialize(status));
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[BondeKills] erro no sinal de vida: {e.Message}");
+        }
+    }
+
+    /// <summary>POST para o serviço ao vivo, fora da thread do jogo. Falhas são ignoradas.</summary>
+    private void Enviar(string json)
+    {
+        var url = Config.AoVivoUrl.TrimEnd('/') + "/bonde";
+        var chave = Config.AoVivoChave;
+        Task.Run(async () =>
+        {
+            try
+            {
+                using var req = new HttpRequestMessage(HttpMethod.Post, url) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
+                req.Headers.TryAddWithoutValidation("X-Bonde-Chave", chave);
+                using var resp = await Http.SendAsync(req);
+            }
+            catch { /* sem internet ou serviço fora do ar: a partida segue normal */ }
+        });
+    }
+}

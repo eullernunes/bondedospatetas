@@ -125,7 +125,7 @@ export class Partida {
     switch (ev.event) {
       case 'going_live':
         e.partida = {
-          matchid: ev.matchid, mapa_numero: ev.map_number ?? 0, mapa: e.servidor.mapa,
+          matchid: ev.matchid, mapa_numero: ev.map_number ?? 0, mapa: e.servidor.mapa, modo: e.servidor.modo || null,
           ativa: true, inicio: agora, ultimo_evento: agora, fim: null,
           round: 0, rounds: [], times: { team1: null, team2: null }, vencedor: null,
         };
@@ -204,18 +204,32 @@ export class Partida {
       e.servidor.visto_em = agora;
       e.servidor.mapa = ev.mapa || null;
       e.servidor.aquecimento = !!ev.aquecimento;
+      // BondeKills 2.1+: modo (GameModeManager), round, placar por lado e o placar do TAB de cada jogador.
+      // Nada de dinheiro, armas ou vida (anti-ghosting); "vivo" e K/M/A já aparecem no TAB do jogo.
+      e.servidor.modo = ev.modo || e.servidor.modo || null;
+      e.servidor.round = ev.round ?? null;
+      e.servidor.placar = ev.placar ? { ct: ev.placar.ct ?? 0, t: ev.placar.t ?? 0 } : null;
       const lista = [];
-      for (const j of ev.jogadores || []) lista.push({ id: await this.codigo(j.steamid), nome: j.nome, lado: lado(j.time), bot: j.steamid === 'BOT' });
+      for (const j of ev.jogadores || []) {
+        lista.push({
+          id: await this.codigo(j.steamid), nome: j.nome, lado: lado(j.time), bot: j.steamid === 'BOT',
+          k: j.k ?? null, d: j.d ?? null, a: j.a ?? null, dano: j.dano ?? null, hs: j.hs ?? null, mvp: j.mvp ?? null,
+          vivo: j.vivo ?? null,
+        });
+      }
       e.servidor.jogadores = lista;
       const p = e.partida;
       if (p && p.ativa) {
         // O MatchZy 0.8.15 não avisa quando a partida é reiniciada (.restart), cancelada ou o modo
         // muda. Se o servidor voltou para o aquecimento ou trocou de mapa, a partida acabou sem resultado.
         const recemComecou = Date.now() - Date.parse(p.inicio) < 45000; // sinal de vida pode ter saído antes do going_live
-        if (!recemComecou && (e.servidor.aquecimento || (p.mapa && e.servidor.mapa && p.mapa !== e.servidor.mapa))) {
+        const trocouModo = !!(p.modo && e.servidor.modo && p.modo !== e.servidor.modo);
+        const trocouMapa = !!(p.mapa && e.servidor.mapa && p.mapa !== e.servidor.mapa);
+        if (trocouModo || (!recemComecou && (e.servidor.aquecimento || trocouMapa))) {
           p.ativa = false; p.cancelada = true; p.fim = agora;
         } else {
-          p.mapa = e.servidor.mapa;
+          if (!p.mapa) p.mapa = e.servidor.mapa;
+          if (!p.modo) p.modo = e.servidor.modo;
         }
       }
       return;

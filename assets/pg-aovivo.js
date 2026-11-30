@@ -58,11 +58,21 @@ Bonde.pagina({
       const d = B.el('div', 'av-status');
       let txt, cls;
       if (p && p.ativa) { txt = 'AO VIVO'; cls = 'ligado'; }
-      else if (e.servidor.online) { txt = e.servidor.aquecimento ? 'Servidor no aquecimento' : 'Servidor ligado, sem partida valendo'; cls = 'online'; }
+      else if (e.servidor.online) {
+        const competitivo = !e.servidor.modo || /compet/i.test(e.servidor.modo);
+        txt = e.servidor.aquecimento ? 'Servidor no aquecimento' : competitivo ? 'Servidor ligado, sem partida valendo' : 'Servidor ligado';
+        cls = 'online';
+      }
       else { txt = 'Servidor parado'; cls = 'off'; }
       d.classList.add(cls);
       d.append(B.el('i', 'ponto'), B.el('b', null, txt));
-      if (e.servidor.online && e.servidor.mapa) d.append(B.el('span', null, `${B.nomeMapa(e.servidor.mapa)} · ${B.plural(e.servidor.jogadores.filter((j) => !j.bot).length, 'pessoa', 'pessoas')} no servidor`));
+      if (e.servidor.online && e.servidor.modo) d.append(B.el('span', 'modo', e.servidor.modo));
+      if (e.servidor.online && e.servidor.mapa) {
+        const partes = [B.nomeMapa(e.servidor.mapa)];
+        if (e.servidor.round && !e.servidor.aquecimento) partes.push('round ' + e.servidor.round);
+        partes.push(B.plural(e.servidor.jogadores.filter((j) => !j.bot).length, 'pessoa', 'pessoas') + ' no servidor');
+        d.append(B.el('span', null, partes.join(' · ')));
+      }
       if (p && p.cancelada && !p.ativa && p.fim && Date.now() - Date.parse(p.fim) < 30 * 60 * 1000) d.append(B.el('span', null, 'A última partida foi reiniciada ou cancelada.'));
       if (e.atualizado_em) d.append(B.el('span', 'quando', 'último evento ' + B.tempoRelativo(Date.parse(e.atualizado_em))));
       return d;
@@ -119,23 +129,32 @@ Bonde.pagina({
       return tx;
     }
 
+    /** Placar de jogadores (o mesmo do TAB). rounds > 0 mostra ADR. Quem está morto aparece apagado. */
+    function tabelaJogadores(lista, rounds) {
+      const cols = [
+        { k: 'nome', rotulo: 'Jogador', cls: 'l stk', valor: (j) => j.nome, render: (j) => { const n = j.id ? B.linkJogador(jogadorSite(j)) : B.el('span', 'pl', j.nome + (j.bot ? ' (bot)' : '')); if (j.vivo === false) n.classList.add('morto'); return n; } },
+        { k: 'k', rotulo: 'K' }, { k: 'd', rotulo: 'M' }, { k: 'a', rotulo: 'A' },
+        { k: 'saldo', rotulo: '+/-', valor: (j) => j.k - j.d, render: (j) => B.fSaldo(j.k - j.d), classe: (j) => (j.k >= j.d ? 'good' : 'bad') },
+      ];
+      if (rounds > 0) cols.push({ k: 'adr', rotulo: 'ADR', valor: (j) => j.dano / rounds, render: (j) => B.fDec(j.dano / rounds, 0) });
+      cols.push({ k: 'hs', rotulo: 'HS %', valor: (j) => (j.k ? (100 * j.hs) / j.k : 0), render: (j) => (j.k ? B.fDec((100 * j.hs) / j.k, 0) : '0') });
+      if (lista.some((j) => j.mvp)) cols.push({ k: 'mvp', rotulo: 'MVP', titulo: 'Estrelas de MVP' });
+      return B.tabela(cols, { linhas: lista, ordem: { k: 'k', dir: -1 } });
+    }
+    /** Jogadores do sinal de vida (BondeKills 2.1+), com o placar do TAB. Vazio se o plugin for antigo. */
+    const aoVivo = (e) => (e.servidor.online ? e.servidor.jogadores.filter((j) => j.k != null && j.lado) : []);
+    const timeAoVivo = (e, lado) => aoVivo(e).filter((j) => j.lado === lado).map((j) => ({ ...j, dano: j.dano || 0, hs: j.hs || 0 }));
+
     function killfeedETimes(e, p) {
       const wrap = B.el('div', 'av-corpo');
-      // Tabelas dos dois times
+      // Tabelas dos dois times: placar ao vivo do sinal de vida (a cada 10 s); sem ele, o do fim do round (MatchZy)
       const times = B.el('div', 'av-times');
-      for (const [k, cls] of [['team1', 'a'], ['team2', 'b']]) {
+      for (const k of ['team1', 'team2']) {
         const t = p.times[k];
         if (!t) continue;
         const box = B.caixa(t.nome, t.lado === 'ct' ? 'CT' : t.lado === 't' ? 'TR' : '', { cls: 'av-time lado-' + (t.lado || 'x') });
-        const rounds = Math.max(1, p.rounds.length);
-        const cols = [
-          { k: 'nome', rotulo: 'Jogador', cls: 'l stk', valor: (j) => j.nome, render: (j) => (j.id ? B.linkJogador(jogadorSite(j)) : B.el('span', 'pl', j.nome)) },
-          { k: 'k', rotulo: 'K' }, { k: 'd', rotulo: 'M' }, { k: 'a', rotulo: 'A' },
-          { k: 'saldo', rotulo: '+/-', valor: (j) => j.k - j.d, render: (j) => B.fSaldo(j.k - j.d), classe: (j) => (j.k >= j.d ? 'good' : 'bad') },
-          { k: 'adr', rotulo: 'ADR', valor: (j) => j.dano / rounds, render: (j) => B.fDec(j.dano / rounds, 0) },
-          { k: 'hs', rotulo: 'HS %', valor: (j) => (j.k ? (100 * j.hs) / j.k : 0), render: (j) => (j.k ? B.fDec((100 * j.hs) / j.k, 0) : '0') },
-        ];
-        box.append(B.tabela(cols, { linhas: t.jogadores, ordem: { k: 'k', dir: -1 } }));
+        const vivo = t.lado ? timeAoVivo(e, t.lado) : [];
+        box.append(tabelaJogadores(vivo.length ? vivo : t.jogadores, Math.max(1, p.rounds.length)));
         times.append(box);
       }
       // Killfeed
@@ -167,7 +186,21 @@ Bonde.pagina({
       const box = B.caixa('No servidor agora', e.servidor.online ? B.plural(quem.length, 'pessoa', 'pessoas') : '');
       if (!e.servidor.online) box.append(B.vazio('Ninguém jogando', 'Quando alguém der .start no competitivo, o placar, o killfeed e a tabela aparecem aqui na hora.', B.link('resultados', 'sub', 'Ver os últimos resultados')));
       else if (!quem.length) box.append(B.el('p', 'mini-vazio', 'Servidor ligado e vazio. Bora jogar?'));
-      else {
+      else if (aoVivo(e).length) {
+        // Placar ao vivo em qualquer modo: por time (Retake, Competitivo no aquecimento) ou todo mundo junto (Arena, DM)
+        const individual = /arena|death|dm/i.test(e.servidor.modo || '') || /^am_/.test(e.servidor.mapa || '');
+        if (individual) box.append(tabelaJogadores(aoVivo(e), 0));
+        else {
+          const pl = e.servidor.placar;
+          for (const [lado, nome] of [['ct', 'CT'], ['t', 'TR']]) {
+            const lista = timeAoVivo(e, lado);
+            if (!lista.length) continue;
+            const t = B.el('div', 'av-time lado-' + lado);
+            t.append(B.el('h3', null, pl ? `${nome} · ${pl[lado]}` : nome), tabelaJogadores(lista, 0));
+            box.append(t);
+          }
+        }
+      } else {
         const ul = B.el('ul', 'av-online');
         for (const j of quem) { const li = B.el('li', j.lado || 'x'); li.append(j.id ? B.linkJogador(jogadorSite(j)) : B.el('span', 'pl', j.nome)); ul.append(li); }
         box.append(ul);
