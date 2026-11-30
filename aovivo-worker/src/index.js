@@ -10,12 +10,14 @@
 //   GET /estado    → JSON com o estado atual        (só usuário liberado)
 //   GET /ws        → WebSocket com o estado novo     (só usuário liberado)
 //   /auth/entrar, /auth/retorno, /auth/sair, /eu → login com a Steam (login.js)
+//   /admin/usuarios, /admin/usuario → painel de admin (admin.js)
 //
 // SteamIDs nunca saem daqui: cada jogador vira o mesmo código do site
 // ("j" + HMAC-SHA256(BONDE_SALT, steamid)[:8]), que liga ao perfil e à foto.
 
 import { codigoJogador } from './acesso.js';
 import { corsHeaders, json, exigirLiberado, rotaEntrar, rotaRetorno, rotaSair, rotaEu } from './login.js';
+import { rotaAdmin } from './admin.js';
 
 const MAX_KILLFEED = 40;
 const PARTIDA_INATIVA_MS = 15 * 60 * 1000; // sem eventos por 15 min: a partida é dada como encerrada
@@ -44,6 +46,9 @@ export default {
     if (rota === 'GET /auth/retorno') return rotaRetorno(url, env);
     if (rota === 'POST /auth/sair') return rotaSair(req, env, cors);
     if (rota === 'GET /eu') return rotaEu(req, env, cors);
+
+    // Painel de admin
+    if (url.pathname.startsWith('/admin/')) return rotaAdmin(req, url, env, cors);
 
     // Ao vivo
     if (rota === 'GET /status') {

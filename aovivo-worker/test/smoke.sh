@@ -43,6 +43,19 @@ npx wrangler d1 execute bonde --local --json --command "SELECT status FROM usuar
 
 checa "POST /auth/sair sem Origin → 403" "$(cod -X POST -H 'Cookie: bonde_sessao=sessao-teste' $API/auth/sair)" 403
 
+# Admin: membro comum não entra; admin precisa de Origin para mudar algo
+sql "UPDATE usuarios SET status='liberado' WHERE steamid='76561198000000001';"
+checa "/admin/usuarios para não admin → 403" "$(cod -H 'Cookie: bonde_sessao=sessao-teste' $API/admin/usuarios)" 403
+sql "UPDATE usuarios SET admin=1 WHERE steamid='76561198000000001';"
+lista=$(curl -s -H 'Cookie: bonde_sessao=sessao-teste' $API/admin/usuarios)
+echo "$lista" | grep -q '"steamid_final4":"0002"' && ok "admin vê a lista (só 4 dígitos)" || erro "lista de admin: $lista"
+echo "$lista" | grep -q '7656119' && erro "lista vazou SteamID inteiro" || ok "lista sem SteamID inteiro"
+CODIGO2=$(echo "$lista" | python3 -c "import sys,json;print([u['codigo'] for u in json.load(sys.stdin)['usuarios'] if u['steamid_final4']=='0002'][0])")
+checa "POST /admin/usuario sem Origin → 403" "$(cod -X POST -H 'Cookie: bonde_sessao=sessao-teste' -H 'Content-Type: application/json' -d "{\"codigo\":\"$CODIGO2\",\"acao\":\"liberar\"}" $API/admin/usuario)" 403
+checa "admin libera o convidado" "$(cod -X POST -H 'Cookie: bonde_sessao=sessao-teste' -H "Origin: $SITE" -H 'Content-Type: application/json' -d "{\"codigo\":\"$CODIGO2\",\"acao\":\"liberar\"}" $API/admin/usuario)" 200
+npx wrangler d1 execute bonde --local --json --command "SELECT status FROM usuarios WHERE steamid='76561198000000002'" 2>/dev/null | grep -q '"liberado"' && ok "convidado ficou liberado" || erro "convidado não foi liberado"
+checa "admin não tira o próprio admin" "$(cod -X POST -H 'Cookie: bonde_sessao=sessao-teste' -H "Origin: $SITE" -H 'Content-Type: application/json' -d '{"codigo":"jaaaaaaaa","acao":"tirar_admin"}' $API/admin/usuario)" 400
+
 CH=$(grep '^CHAVE_SERVIDOR=' .dev.vars | cut -d= -f2)
 checa "servidor de CS2 segue mandando eventos (/bonde com a chave)" "$(cod -X POST -H "X-Bonde-Chave: $CH" -H 'Content-Type: application/json' -d '{"tipo":"status","mapa":"de_dust2","jogadores":[]}' $API/bonde)" 200
 checa "/bonde sem chave → 401" "$(cod -X POST -d '{}' $API/bonde)" 401
