@@ -505,18 +505,20 @@
    * semFoto: não tenta fotos/<id>.jpg (usado para times sem "capitão").
    */
   /** Mascote do Bonde (o Pateta de quebrada da camisa), em PNG com fundo transparente. */
-  const MASCOTE_IMG = 'assets/mascote.png';
+  const MASCOTE_IMG = 'assets/mascote.png?v=202611300138';
 
   function avatar(j, tam = 'sm', semFoto = false) {
     const caixa = el('span', 'av av-' + tam);
     caixa.setAttribute('aria-hidden', 'true');
     caixa.style.setProperty('--cor', CORES_AVATAR[hashStr(j.id || j.nome) % CORES_AVATAR.length]);
-    const s = svgEl('svg', { viewBox: '0 0 40 40', focusable: 'false' });
+    // a figurinha grande (xl) é vertical, 4:5, como as fotos dos jogadores
+    const s = svgEl('svg', { viewBox: tam === 'xl' ? '0 0 40 50' : '0 0 40 40', focusable: 'false' });
     if (tam === 'sm') {
       s.append(svgEl('text', { class: 'av-ini', x: 20, y: 27, 'text-anchor': 'middle' }, iniciais(j.nome)));
     } else {
       // mascote do Bonde no canto de baixo, sob as iniciais
-      s.append(svgEl('image', { class: 'av-mascote', href: MASCOTE_IMG, x: 14, y: 12, width: 26, height: 29, preserveAspectRatio: 'xMidYMax meet' }));
+      const pos = tam === 'xl' ? { x: 4, y: 14, width: 36, height: 37 } : { x: 14, y: 12, width: 26, height: 29 };
+      s.append(svgEl('image', Object.assign({ class: 'av-mascote', href: MASCOTE_IMG, preserveAspectRatio: 'xMidYMax meet' }, pos)));
       s.append(svgEl('text', { class: 'av-ini', x: 3, y: 13 }, iniciais(j.nome)));
     }
     caixa.append(s);
@@ -800,7 +802,7 @@
     ['premios', 'Prêmios', 'premios.html', ['M8 4h8v5a4 4 0 0 1-8 0z', 'M8 6H5a3 3 0 0 0 3 4', 'M16 6h3a3 3 0 0 1-3 4', 'M12 13v4', 'M8 21h8', 'M10 17h4v4h-4z']],
   ];
   // Logo fixo (texto estático, sem dados): o mascote sobre laranja.
-  const LOGO_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#E8742B"/><image href="assets/mascote.png" x="3" y="3" width="34" height="38" preserveAspectRatio="xMidYMax meet"/></svg>';
+  const LOGO_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#E8742B"/><image href="assets/mascote.png?v=202611300138" x="3" y="3" width="34" height="38" preserveAspectRatio="xMidYMax meet"/></svg>';
 
   /** "há 12 min", "há 3 h", "em 29/11/2026". */
   function tempoRelativo(t) {
