@@ -5,14 +5,17 @@
 //   POST /bonde    ← plugin BondeKills: cada kill e um "sinal de vida" (mapa e quem está online)
 // Os dois precisam do cabeçalho X-Bonde-Chave com o segredo CHAVE_SERVIDOR.
 //
-// O site lê daqui:
-//   GET /estado    → JSON com o estado atual
-//   GET /ws        → WebSocket: recebe o estado novo a cada mudança
+// O site lê daqui (api.bondedospatetas.com.br, com o cookie de login):
+//   GET /status    → público: { ao_vivo } (selo do menu)
+//   GET /estado    → JSON com o estado atual        (só usuário liberado)
+//   GET /ws        → WebSocket com o estado novo     (só usuário liberado)
+//   /auth/entrar, /auth/retorno, /auth/sair, /eu → login com a Steam (login.js)
 //
 // SteamIDs nunca saem daqui: cada jogador vira o mesmo código do site
 // ("j" + HMAC-SHA256(BONDE_SALT, steamid)[:8]), que liga ao perfil e à foto.
 
 import { codigoJogador } from './acesso.js';
+import { corsHeaders, json, exigirLiberado, rotaEntrar, rotaRetorno, rotaSair, rotaEu } from './login.js';
 
 const MAX_KILLFEED = 40;
 const PARTIDA_INATIVA_MS = 15 * 60 * 1000; // sem eventos por 15 min: a partida é dada como encerrada
@@ -22,33 +25,44 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     const cors = corsHeaders(req, env);
-    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
-
+    if (req.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: { ...cors, 'Access-Control-Allow-Methods': 'GET, POST', 'Access-Control-Allow-Headers': 'Content-Type' } });
+    }
     const stub = env.PARTIDA.get(env.PARTIDA.idFromName('bonde'));
+    const rota = `${req.method} ${url.pathname}`;
 
-    if (req.method === 'POST' && (url.pathname === '/eventos' || url.pathname === '/bonde')) {
+    // Servidor de CS2 (MatchZy e BondeKills)
+    if (rota === 'POST /eventos' || rota === 'POST /bonde') {
       if (!env.CHAVE_SERVIDOR || req.headers.get('X-Bonde-Chave') !== env.CHAVE_SERVIDOR) {
         return new Response('chave inválida', { status: 401 });
       }
       return stub.fetch(req);
     }
-    if (req.method === 'GET' && url.pathname === '/ws') {
-      if (req.headers.get('Upgrade') !== 'websocket') return new Response('use WebSocket', { status: 426 });
-      return stub.fetch(req);
+
+    // Login
+    if (rota === 'GET /auth/entrar') return rotaEntrar(url, env);
+    if (rota === 'GET /auth/retorno') return rotaRetorno(url, env);
+    if (rota === 'POST /auth/sair') return rotaSair(req, env, cors);
+    if (rota === 'GET /eu') return rotaEu(req, env, cors);
+
+    // Ao vivo
+    if (rota === 'GET /status') {
+      const e = await (await stub.fetch(new Request(url.origin + '/estado'))).json();
+      return json({ ao_vivo: !!(e.partida && e.partida.ativa) }, 200, cors);
     }
-    if (req.method === 'GET' && url.pathname === '/estado') {
+    if (rota === 'GET /ws' || rota === 'GET /estado') {
+      const acesso = await exigirLiberado(req, env, cors);
+      if (acesso.resposta) return acesso.resposta;
+      if (rota === 'GET /ws') {
+        if (req.headers.get('Upgrade') !== 'websocket') return new Response('use WebSocket', { status: 426 });
+        return stub.fetch(req);
+      }
       const r = await stub.fetch(req);
       return new Response(r.body, { status: r.status, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
     }
     return new Response('Bonde dos Patetas: ao vivo', { status: 404, headers: cors });
   },
 };
-
-function corsHeaders(req, env) {
-  const origem = req.headers.get('Origin') || '';
-  const ok = (env.ORIGENS || '').split(',').map((s) => s.trim()).includes(origem);
-  return ok ? { 'Access-Control-Allow-Origin': origem, 'Vary': 'Origin' } : {};
-}
 
 function estadoVazio() {
   return {
