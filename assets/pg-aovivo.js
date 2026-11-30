@@ -47,7 +47,8 @@ Bonde.pagina({
 
     function desenhar(e) {
       const p = e.partida;
-      const recente = p && (p.ativa || (p.fim && Date.now() - Date.parse(p.fim) < 2 * 3600 * 1000));
+      // Partida cancelada (restart, troca de modo ou de mapa) não fica na tela.
+      const recente = p && (p.ativa || (!p.cancelada && p.fim && Date.now() - Date.parse(p.fim) < 2 * 3600 * 1000));
       raiz.replaceChildren(faixaStatus(e, p));
       if (recente) raiz.append(placar(p), killfeedETimes(e, p));
       else raiz.append(semPartida(e));
@@ -62,13 +63,22 @@ Bonde.pagina({
       d.classList.add(cls);
       d.append(B.el('i', 'ponto'), B.el('b', null, txt));
       if (e.servidor.online && e.servidor.mapa) d.append(B.el('span', null, `${B.nomeMapa(e.servidor.mapa)} · ${B.plural(e.servidor.jogadores.filter((j) => !j.bot).length, 'pessoa', 'pessoas')} no servidor`));
+      if (p && p.cancelada && !p.ativa && p.fim && Date.now() - Date.parse(p.fim) < 30 * 60 * 1000) d.append(B.el('span', null, 'A última partida foi reiniciada ou cancelada.'));
       if (e.atualizado_em) d.append(B.el('span', 'quando', 'último evento ' + B.tempoRelativo(Date.parse(e.atualizado_em))));
       return d;
     }
 
+    /** Antes do primeiro round o MatchZy ainda não mandou os times: monta pelo sinal de vida (quem está de CT e de TR). */
+    function timesProvisorios() {
+      const js = (ultimo && ultimo.servidor.jogadores) || [];
+      const grupo = (lado, nome) => ({ nome, placar: 0, lado, provisorio: true, jogadores: js.filter((j) => j.lado === lado).map((j) => ({ id: j.id, nome: j.nome, k: 0, d: 0, a: 0, dano: 0, hs: 0 })) });
+      return { team1: grupo('ct', 'CT'), team2: grupo('t', 'TR') };
+    }
+
     function placar(p) {
-      const t1 = p.times.team1 || { nome: 'Time 1', placar: 0, jogadores: [] };
-      const t2 = p.times.team2 || { nome: 'Time 2', placar: 0, jogadores: [] };
+      if (!p.times.team1 || !p.times.team2) p.times = timesProvisorios();
+      const t1 = p.times.team1;
+      const t2 = p.times.team2;
       const mapa = p.mapa || (ultimo && ultimo.servidor.mapa);
       const tx = B.el('section', 'transmissao av-placar');
       tx.setAttribute('aria-label', 'Placar ao vivo');

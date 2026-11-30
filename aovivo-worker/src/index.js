@@ -188,12 +188,23 @@ export class Partida {
       const lista = [];
       for (const j of ev.jogadores || []) lista.push({ id: await this.codigo(j.steamid), nome: j.nome, lado: lado(j.time), bot: j.steamid === 'BOT' });
       e.servidor.jogadores = lista;
-      if (e.partida && e.partida.ativa && !e.partida.mapa) e.partida.mapa = e.servidor.mapa;
+      const p = e.partida;
+      if (p && p.ativa) {
+        // O MatchZy 0.8.15 não avisa quando a partida é reiniciada (.restart), cancelada ou o modo
+        // muda. Se o servidor voltou para o aquecimento ou trocou de mapa, a partida acabou sem resultado.
+        const recemComecou = Date.now() - Date.parse(p.inicio) < 45000; // sinal de vida pode ter saído antes do going_live
+        if (!recemComecou && (e.servidor.aquecimento || (p.mapa && e.servidor.mapa && p.mapa !== e.servidor.mapa))) {
+          p.ativa = false; p.cancelada = true; p.fim = agora;
+        } else {
+          p.mapa = e.servidor.mapa;
+        }
+      }
       return;
     }
     if (ev.tipo === 'kill') {
       e.servidor.visto_em = agora;
       if (ev.mapa) e.servidor.mapa = ev.mapa;
+      if (e.partida && e.partida.ativa && ev.mapa) e.partida.mapa = ev.mapa;
       const quem = async (p) => (p ? { id: await this.codigo(p.steamid), nome: p.nome, lado: lado(p.time) } : null);
       e.killfeed.unshift({
         t: ev.t || agora, round: ev.round ?? null,
