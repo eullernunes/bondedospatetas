@@ -59,6 +59,7 @@ Bonde.pagina({
     const hsL = todos.filter((j) => j.kills >= 5); if (hsL.length) { const x = B.topo(hsL, 'hs_pct'); cartao('Mira na testa', x, `${B.fPct(x.hs_pct)} de HS`); }
     const en = B.topo(todos, 'entry_wins'); if (en.entry_wins) cartao('Abre-lata', en, `${en.entry_wins} entries`);
     const cl = B.topo(todos, 'v1_wins'); if (cl.v1_wins) cartao('Sangue frio', cl, `${cl.v1_wins} clutch 1v1`);
+    const c2 = B.topo(todos, 'v2_wins'); if (c2.v2_wins) cartao('Dois é pouco', c2, B.plural(c2.v2_wins, 'clutch 1v2', 'clutches 1v2'));
     const sc = B.topo(todos, 'deaths'); cartao('Saco de pancada', sc, `${sc.deaths} mortes`, 'ruim');
     dest.append(g);
 
@@ -75,6 +76,7 @@ Bonde.pagina({
       { k: 'hs_pct', rotulo: 'HS %', render: (j) => B.fDec(j.hs_pct, 1) },
       { k: 'entry_wins', rotulo: 'Entry', titulo: 'Entries vencidos de tentados', render: (j) => `${j.entry_wins}/${j.entry_count}` },
       { k: 'v1_wins', rotulo: '1v1', titulo: 'Clutches 1v1 vencidos de disputados', render: (j) => `${j.v1_wins}/${j.v1_count}` },
+      { k: 'v2_wins', rotulo: '1v2', titulo: 'Clutches 1v2 vencidos de disputados', render: (j) => `${j.v2_wins}/${j.v2_count}` },
       { k: 'multikills', rotulo: '3k+', titulo: 'Rounds com 3 ou mais kills' },
       { k: 'enemies_flashed', rotulo: 'Flash', titulo: 'Inimigos cegados' },
       { k: 'rating', rotulo: 'Rating', render: (j) => B.chip(j.rating) },

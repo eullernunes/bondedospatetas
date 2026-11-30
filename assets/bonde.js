@@ -143,7 +143,7 @@
   /** Rating Pateta: fórmula inventada pelo Bonde (ver glossário em estatisticas.html). */
   const calcRating = (kd, danoP, hsPct, entryP) => 0.40 * kd + 0.30 * (danoP / 1700) + 0.15 * (hsPct / 45) + 0.15 * (entryP / 2.5);
   const classeRating = (r) => (r >= 1.10 ? 'hi' : r < 0.90 ? 'lo' : 'md');
-  const CAMPOS = ['kills', 'deaths', 'assists', 'damage', 'head_shot_kills', 'entry_wins', 'entry_count', 'v1_wins', 'v1_count', 'enemy3ks', 'enemy4ks', 'enemy5ks', 'enemies_flashed', 'shots_fired_total', 'shots_on_target_total'];
+  const CAMPOS = ['kills', 'deaths', 'assists', 'damage', 'head_shot_kills', 'entry_wins', 'entry_count', 'v1_wins', 'v1_count', 'v2_wins', 'v2_count', 'enemy3ks', 'enemy4ks', 'enemy5ks', 'enemies_flashed', 'shots_fired_total', 'shots_on_target_total'];
 
   /** Recebe um item de data.json.partidas (um mapa jogado) e devolve a partida pronta. */
   function prepararPartida(p) {
@@ -218,12 +218,12 @@
         let p = porJogador.get(r.id);
         if (!p) {
           p = { id: r.id, nome: r.nome, _ordem: -Infinity, partidas: 0, kills: 0, deaths: 0, assists: 0, dano: 0, hs: 0, entry_wins: 0, entry_count: 0,
-            v1_wins: 0, v1_count: 0, multikills: 0, aces: 0, flash: 0, tiros: 0, acertos: 0, vitorias: 0, derrotas: 0, rounds: 0, dano_r: 0, primeira: null, ultima: null };
+            v1_wins: 0, v1_count: 0, v2_wins: 0, v2_count: 0, multikills: 0, aces: 0, flash: 0, tiros: 0, acertos: 0, vitorias: 0, derrotas: 0, rounds: 0, dano_r: 0, primeira: null, ultima: null };
           porJogador.set(r.id, p);
         }
         if (ordem > p._ordem) { p._ordem = ordem; p.nome = r.nome; }
         p.partidas++; p.kills += r.kills; p.deaths += r.deaths; p.assists += r.assists; p.dano += r.damage; p.hs += r.head_shot_kills;
-        p.entry_wins += r.entry_wins; p.entry_count += r.entry_count; p.v1_wins += r.v1_wins; p.v1_count += r.v1_count;
+        p.entry_wins += r.entry_wins; p.entry_count += r.entry_count; p.v1_wins += r.v1_wins; p.v1_count += r.v1_count; p.v2_wins += r.v2_wins; p.v2_count += r.v2_count;
         p.multikills += r.multikills; p.aces += r.enemy5ks; p.flash += r.enemies_flashed; p.tiros += r.shots_fired_total; p.acertos += r.shots_on_target_total;
         if (r.venceu === true) p.vitorias++; else if (r.venceu === false) p.derrotas++;
         if (m.rounds) { p.rounds += m.rounds; p.dano_r += r.damage; }
@@ -337,6 +337,8 @@
       piadas: ['Serve a kill e não cobra os 10%.', 'Deixa no 1 de vida e entrega de bandeja.', 'Assistência digna de estrela no guia.', 'Trabalha em silêncio, os outros ficam com a fama.'] },
     { chave: 'gelo', icone: '❄', titulo: 'Sangue de Barata', regra: 'Mais clutches 1 contra 1 vencidos.', total: 'v1_wins', fmt: (v) => plural(v, 'clutch 1v1', 'clutches 1v1'),
       piadas: ['Frieza de geladeira de bar.', '1 contra 1 e o coração nem acelerou.', 'Clutch com a calma de quem está na fila do pão.', 'O adversário tremeu. Ele nem percebeu.'] },
+    { chave: 'dupla', icone: '♠', titulo: 'Dois é Pouco', regra: 'Mais clutches 1 contra 2 vencidos.', total: 'v2_wins', fmt: (v) => plural(v, 'clutch 1v2', 'clutches 1v2'),
+      piadas: ['Viu dois na frente e achou que era desconto.', 'Sozinho contra dupla e ainda sobrou bala.', 'Os dois adversários ainda estão discutindo de quem foi a culpa.', 'Matemática de quebrada: 1 é maior que 2.'] },
     { chave: 'rolo', icone: '⚙', titulo: 'Rolo Compressor', regra: 'Mais rounds com 3 ou mais kills.', total: 'multikills', fmt: (v) => plural(v, 'round com 3+ kills', 'rounds com 3+ kills'),
       piadas: ['Passa por cima e nem pede desculpa.', 'Multikill no café da manhã.', 'Quando ele aparece, o round acaba.', 'Asfaltou o mapa inteiro.'] },
   ];
@@ -505,7 +507,7 @@
    * semFoto: não tenta fotos/<id>.jpg (usado para times sem "capitão").
    */
   /** Mascote do Bonde (o Pateta de quebrada da camisa), em PNG com fundo transparente. */
-  const MASCOTE_IMG = 'assets/mascote.png?v=202611300902';
+  const MASCOTE_IMG = 'assets/mascote.png?v=202611300912';
 
   function avatar(j, tam = 'sm', semFoto = false) {
     const caixa = el('span', 'av av-' + tam);
@@ -738,6 +740,7 @@
       { k: 'hs_pct', rotulo: 'HS %', render: (p) => fDec(p.hs_pct, 1) },
       { k: 'entry_wins', rotulo: 'Entry', titulo: 'Duelos de abertura vencidos', render: (p) => fInt(p.entry_wins) },
       { k: 'v1_wins', rotulo: '1v1', titulo: 'Clutches 1v1 vencidos', render: (p) => fInt(p.v1_wins) },
+      { k: 'v2_wins', rotulo: '1v2', titulo: 'Clutches 1v2 vencidos', render: (p) => fInt(p.v2_wins) },
       { k: 'multikills', rotulo: '3k+', titulo: 'Rounds com 3 ou mais kills', render: (p) => fInt(p.multikills) },
       { k: 'flash', rotulo: 'Flash', titulo: 'Inimigos cegados', render: (p) => fInt(p.flash) },
       { k: 'precisao', rotulo: 'Precisão %', render: (p) => fDec(p.precisao, 1) },
@@ -802,7 +805,7 @@
     ['premios', 'Prêmios', 'premios.html', ['M8 4h8v5a4 4 0 0 1-8 0z', 'M8 6H5a3 3 0 0 0 3 4', 'M16 6h3a3 3 0 0 1-3 4', 'M12 13v4', 'M8 21h8', 'M10 17h4v4h-4z']],
   ];
   // Logo fixo (texto estático, sem dados): o mascote sobre laranja.
-  const LOGO_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#E8742B"/><image href="assets/mascote.png?v=202611300902" x="3" y="3" width="34" height="38" preserveAspectRatio="xMidYMax meet"/></svg>';
+  const LOGO_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#E8742B"/><image href="assets/mascote.png?v=202611300912" x="3" y="3" width="34" height="38" preserveAspectRatio="xMidYMax meet"/></svg>';
 
   /** "há 12 min", "há 3 h", "em 29/11/2026". */
   function tempoRelativo(t) {

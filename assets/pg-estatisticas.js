@@ -59,6 +59,7 @@ Bonde.pagina({
       if (comAdr) podio('ADR', fixos, 'adr', (v) => B.fDec(v, 1), `mín. ${minP} partidas`);
       else podio('Dano por partida', fixos, 'dano_partida', B.fInt, `mín. ${minP} partidas`);
       podio('Clutch 1v1', ranking, 'v1_wins', B.fInt, 'vencidos');
+      podio('Clutch 1v2', ranking, 'v2_wins', B.fInt, 'vencidos');
       podio('Entry', ranking, 'entry_wins', B.fInt, 'aberturas vencidas');
       podio('Flash', ranking, 'flash', B.fInt, 'inimigos cegados');
       podio('Multikills', ranking, 'multikills', B.fInt, 'rounds com 3+ kills');
@@ -105,7 +106,7 @@ Bonde.pagina({
         ['K, M, A', 'Kills, mortes e assistências.'], ['+/-', 'Kills menos mortes.'], ['K/D', 'Kills divididas por mortes.'],
         ['ADR', 'Dano médio por round. Só existe quando o placar de rounds foi registrado.'], ['Dano/P', 'Dano total dividido pelo número de partidas.'],
         ['HS %', 'Parte das kills que foram de headshot.'], ['Entry', 'Duelos de abertura de round (a primeira kill) vencidos.'],
-        ['1v1', 'Clutches 1 contra 1 vencidos.'], ['3k+', 'Rounds com 3, 4 ou 5 kills.'], ['Flash', 'Inimigos cegados com flashbang.'],
+        ['1v1', 'Clutches 1 contra 1 vencidos.'], ['1v2', 'Clutches 1 contra 2 vencidos.'], ['3k+', 'Rounds com 3, 4 ou 5 kills.'], ['Flash', 'Inimigos cegados com flashbang.'],
         ['Precisão', 'Tiros que acertaram alguém, divididos pelos tiros disparados.'], ['V-D', 'Vitórias e derrotas. Sem placar, vale quem fez mais kills.'],
         ['Azul e dourado', 'Cores do time 1 e do time 2 em cada partida, como os lados do jogo.'],
         ['Apelido', 'Gerado pelo perfil de todos os tempos. Reclamações com o algoritmo.'],
