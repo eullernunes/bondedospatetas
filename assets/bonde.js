@@ -90,9 +90,9 @@
     const t = s.toString();
     return pagina + (t ? '?' + t : '');
   }
-  const urlJogador = (id) => url('jogador.html', { id });
-  const urlPartida = (m) => url('partida.html', { id: m.chave });
-  const urlMapa = (mapa) => url('mapa.html', { m: mapa });
+  const urlJogador = (id) => url('jogador', { id });
+  const urlPartida = (m) => url('partida', { id: m.chave });
+  const urlMapa = (mapa) => url('mapa', { m: mapa });
 
   // ===================================================================
   // 3. Datas e semanas
@@ -483,7 +483,7 @@
       if (fixos.length >= 2) { const alf = pior(fixos, 'precisao'); add(`Investigação: só ${fPct(alf.precisao)} dos tiros de ${alf.nome} acertam alguém`, '; paredes pedem indenização', urlJogador(alf.id)); }
     }
     const tiros = r.reduce((s, p) => s + p.tiros, 0), acertos = r.reduce((s, p) => s + p.acertos, 0);
-    if (tiros) add(`Servidor já disparou ${fInt(tiros)} tiros`, ` e só ${fPct(100 * acertos / tiros)} acertaram alguém`, 'estatisticas.html');
+    if (tiros) add(`Servidor já disparou ${fInt(tiros)} tiros`, ` e só ${fPct(100 * acertos / tiros)} acertaram alguém`, 'estatisticas');
     if (!out.length) add('Plantão sem notícia', ': os patetas foram dormir cedo');
     return out;
   }
@@ -527,7 +527,7 @@
    * semFoto: não tenta fotos/<id>.jpg (usado para times sem "capitão").
    */
   /** Mascote do Bonde (o Pateta de quebrada da camisa), em PNG com fundo transparente. */
-  const MASCOTE_IMG = 'assets/mascote.png?v=202611301538';
+  const MASCOTE_IMG = 'assets/mascote.png?v=202611301541';
 
   function avatar(j, tam = 'sm', semFoto = false) {
     const caixa = el('span', 'av av-' + tam);
@@ -792,7 +792,7 @@
       const txt = d.nAtual
         ? `Só ${plural(d.nAtual, 'partida registrada', 'partidas registradas')} nesta semana. Os troféus saem a partir de ${CONFIG.MIN_PARTIDAS_PARA_PREMIAR}.`
         : `Nenhuma partida com data nesta semana nem na anterior. Os troféus saem quando a semana tiver ${CONFIG.MIN_PARTIDAS_PARA_PREMIAR} partidas.`;
-      box.append(vazio('A semana ainda está esquentando', txt, link('premios.html#hall', null, 'Ver o Hall da Fama')));
+      box.append(vazio('A semana ainda está esquentando', txt, link('premios#hall', null, 'Ver o Hall da Fama')));
     } else {
       const fila = el('div', 'trofeus');
       for (const a of d.premios) fila.append(figurinhaPremio(a, d.chave));
@@ -809,24 +809,24 @@
   // 9. Esqueleto da página
   // ===================================================================
   const MENU = [
-    ['inicio', 'Início', 'index.html'],
-    ['resultados', 'Resultados', 'resultados.html'],
-    ['jogadores', 'Jogadores', 'jogadores.html'],
-    ['estatisticas', 'Estatísticas', 'estatisticas.html'],
-    ['mapas', 'Mapas', 'mapas.html'],
-    ['premios', 'Prêmios', 'premios.html'],
-    ['aovivo', 'Ao vivo', 'ao-vivo.html'],
+    ['inicio', 'Início', './'],
+    ['resultados', 'Resultados', 'resultados'],
+    ['jogadores', 'Jogadores', 'jogadores'],
+    ['estatisticas', 'Estatísticas', 'estatisticas'],
+    ['mapas', 'Mapas', 'mapas'],
+    ['premios', 'Prêmios', 'premios'],
+    ['aovivo', 'Ao vivo', 'ao-vivo'],
   ];
   /* Barra de abas do celular: ícones SVG simples, feitos à mão (traço). */
   const ABAS = [
-    ['inicio', 'Início', 'index.html', ['M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z']],
-    ['resultados', 'Resultados', 'resultados.html', ['M4 6h16', 'M4 12h16', 'M4 18h11']],
-    ['jogadores', 'Jogadores', 'jogadores.html', ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M4 21c0-4 3.6-6 8-6s8 2 8 6']],
-    ['estatisticas', 'Ranking', 'estatisticas.html', ['M6 20V11', 'M12 20V4', 'M18 20v-6']],
-    ['premios', 'Prêmios', 'premios.html', ['M8 4h8v5a4 4 0 0 1-8 0z', 'M8 6H5a3 3 0 0 0 3 4', 'M16 6h3a3 3 0 0 1-3 4', 'M12 13v4', 'M8 21h8', 'M10 17h4v4h-4z']],
+    ['inicio', 'Início', './', ['M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z']],
+    ['resultados', 'Resultados', 'resultados', ['M4 6h16', 'M4 12h16', 'M4 18h11']],
+    ['jogadores', 'Jogadores', 'jogadores', ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M4 21c0-4 3.6-6 8-6s8 2 8 6']],
+    ['estatisticas', 'Ranking', 'estatisticas', ['M6 20V11', 'M12 20V4', 'M18 20v-6']],
+    ['premios', 'Prêmios', 'premios', ['M8 4h8v5a4 4 0 0 1-8 0z', 'M8 6H5a3 3 0 0 0 3 4', 'M16 6h3a3 3 0 0 1-3 4', 'M12 13v4', 'M8 21h8', 'M10 17h4v4h-4z']],
   ];
   // Logo fixo (texto estático, sem dados): o mascote sobre laranja.
-  const LOGO_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#E8742B"/><image href="assets/mascote.png?v=202611301538" x="3" y="3" width="34" height="38" preserveAspectRatio="xMidYMax meet"/></svg>';
+  const LOGO_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#E8742B"/><image href="assets/mascote.png?v=202611301541" x="3" y="3" width="34" height="38" preserveAspectRatio="xMidYMax meet"/></svg>';
 
   /** Acende o selo AO VIVO no menu quando tem partida rolando (uma consulta por página). */
   function marcarAoVivo(nav) {
@@ -853,13 +853,13 @@
     const body = document.body;
     const pular = link('#conteudo', 'pular', 'Pular para o conteúdo');
     const header = el('header', 'topbar'); const hin = el('div', 'in');
-    const brand = link('index.html', 'brand'); brand.setAttribute('aria-label', 'Bonde dos Patetas, início');
+    const brand = link('./', 'brand'); brand.setAttribute('aria-label', 'Bonde dos Patetas, início');
     const logo = el('span', 'logo'); logo.innerHTML = LOGO_SVG; // texto fixo, sem dados
     brand.append(logo, el('span', 'wm', 'Bonde dos Patetas'));
     const nav = el('nav', 'menu'); nav.setAttribute('aria-label', 'Páginas');
     for (const [k, txt, href] of MENU) { const a = link(href, k === 'aovivo' ? 'nav-aovivo' : null, txt); if (k === menuAtual) a.setAttribute('aria-current', 'page'); nav.append(a); }
     marcarAoVivo(nav);
-    const mapasMob = link('mapas.html', 'mapas-mob', 'Mapas');
+    const mapasMob = link('mapas', 'mapas-mob', 'Mapas');
     if (menuAtual === 'mapas') mapasMob.setAttribute('aria-current', 'page');
     const upd = el('span', 'upd', 'Atualizado '); upd.append(el('span', 'atualizado', '…'));
     hin.append(brand, nav, mapasMob, upd, botaoTema()); header.append(hin);
@@ -879,7 +879,7 @@
     const footer = el('footer'); const fin = el('div', 'in');
     const fnav = el('nav'); fnav.setAttribute('aria-label', 'Rodapé');
     for (const [, txt, href] of MENU) fnav.append(link(href, null, txt));
-    fnav.append(link('estatisticas.html#glossario', null, 'Glossário'), link('sobre.html', null, 'Sobre o Bonde'));
+    fnav.append(link('estatisticas#glossario', null, 'Glossário'), link('sobre', null, 'Sobre o Bonde'));
     const linhaFonte = el('span', null, 'Servidor de CS2 do Bonde, com dados do MatchZy'); const fonte = el('span'); fonte.id = 'fonte'; linhaFonte.append(fonte, '. Atualizado em ');
     linhaFonte.append(el('span', 'atualizado-full', '…'), '.');
     fin.append(el('span', 'sl', 'Nenhum pateta foi ferido na produção deste site. Só o K/D.'), fnav, linhaFonte,

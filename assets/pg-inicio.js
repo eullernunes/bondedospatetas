@@ -15,13 +15,13 @@ Bonde.pagina({
     const dir = B.el('div', 'col');
 
     // Últimos resultados
-    const res = B.caixa('Últimos resultados', B.link('resultados.html', 'sub', 'Ver todos'));
+    const res = B.caixa('Últimos resultados', B.link('resultados', 'sub', 'Ver todos'));
     if (M.partidas.length) res.append(B.listaResultados(M.partidas.slice(0, B.CONFIG.ULTIMOS_RESULTADOS)));
     else res.append(B.vazio('Nenhuma partida ainda', 'Assim que o servidor registrar a primeira, ela aparece aqui.'));
     esq.append(res);
 
     // Top 5 de todos os tempos
-    const top = B.caixa('Top 5', B.link('estatisticas.html', 'sub', 'Ranking completo'));
+    const top = B.caixa('Top 5', B.link('estatisticas', 'sub', 'Ranking completo'));
     const fixos = M.ranking.filter((p) => p.partidas >= B.CONFIG.MIN_PARTIDAS_GERAL).sort((a, b) => b.rating - a.rating);
     if (fixos.length) {
       const ol = B.el('ol', 'top5');
@@ -53,10 +53,10 @@ Bonde.pagina({
     const ul = B.el('ul', 'atalhos');
     const hall = B.calcularHall(M);
     for (const [href, t, s] of [
-      ['mapas.html', 'Mapas', mapas ? `${B.plural(mapas, 'mapa', 'mapas')} e seus reis` : 'Ainda sem mapas registrados'],
-      ['jogadores.html', 'Álbum de jogadores', `${B.plural(M.ranking.length, 'figurinha', 'figurinhas')} para colecionar`],
-      ['premios.html', 'Hall da Fama', B.plural(hall.semanas.length, 'semana premiada', 'semanas premiadas')],
-      ['estatisticas.html#glossario', 'Como o Rating é calculado', 'A fórmula inventada pelo Bonde'],
+      ['mapas', 'Mapas', mapas ? `${B.plural(mapas, 'mapa', 'mapas')} e seus reis` : 'Ainda sem mapas registrados'],
+      ['jogadores', 'Álbum de jogadores', `${B.plural(M.ranking.length, 'figurinha', 'figurinhas')} para colecionar`],
+      ['premios', 'Hall da Fama', B.plural(hall.semanas.length, 'semana premiada', 'semanas premiadas')],
+      ['estatisticas#glossario', 'Como o Rating é calculado', 'A fórmula inventada pelo Bonde'],
     ]) { const li = B.el('li'); const a = B.link(href); a.append(B.el('b', null, t), B.el('span', null, s)); li.append(a); ul.append(li); }
     nav.append(ul);
     dir.append(nav);

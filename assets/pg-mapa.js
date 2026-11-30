@@ -9,10 +9,10 @@ Bonde.pagina({
     if (!x) {
       throw new B.NaoEncontrado('Mapa não encontrado', mapas.length
         ? `Ninguém jogou "${chave}" por aqui ainda. Escolha um mapa da lista.`
-        : 'Ainda sem mapas registrados: as partidas de agora vieram sem o nome do mapa.', ['Ver todos os mapas', 'mapas.html']);
+        : 'Ainda sem mapas registrados: as partidas de agora vieram sem o nome do mapa.', ['Ver todos os mapas', 'mapas']);
     }
     B.titulo(x.nome);
-    B.migalhas([['Início', 'index.html'], ['Mapas', 'mapas.html'], [x.nome]]);
+    B.migalhas([['Início', './'], ['Mapas', 'mapas'], [x.nome]]);
 
     const head = B.el('section', 'mapa-head'); head.setAttribute('aria-labelledby', 'mapa-nome');
     const capa = B.el('div', 'capa capa-' + x.mapa); capa.setAttribute('aria-hidden', 'true');
@@ -62,7 +62,7 @@ Bonde.pagina({
     }));
     rk.append(B.el('p', 'note', `* Menos de ${minP} partidas no mapa: fica abaixo da linha tracejada e não concorre a Rei.`));
 
-    const res = B.caixa('Partidas na ' + x.nome, B.link(B.url('resultados.html', { mapa: x.mapa }), 'sub', 'Ver nos resultados'));
+    const res = B.caixa('Partidas na ' + x.nome, B.link(B.url('resultados', { mapa: x.mapa }), 'sub', 'Ver nos resultados'));
     res.append(B.listaResultados(x.ps));
 
     main.append(head, dest, rk, res);

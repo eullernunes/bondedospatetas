@@ -6,10 +6,10 @@ Bonde.pagina({
     const B = Bonde;
     const id = B.params().get('id') || '';
     const m = M.porChave.get(id);
-    if (!m) throw new B.NaoEncontrado('Partida não encontrada', `Não existe partida com o código "${id}". Confira o endereço ou volte para a lista.`, ['Ver todos os resultados', 'resultados.html']);
+    if (!m) throw new B.NaoEncontrado('Partida não encontrada', `Não existe partida com o código "${id}". Confira o endereço ou volte para a lista.`, ['Ver todos os resultados', 'resultados']);
     const [t1, t2] = m.times;
     B.titulo(`Partida ${m.rotulo}: ${t1.nome} x ${t2.nome}`);
-    B.migalhas([['Início', 'index.html'], ['Resultados', 'resultados.html'], ['Partida ' + m.rotulo]]);
+    B.migalhas([['Início', './'], ['Resultados', 'resultados'], ['Partida ' + m.rotulo]]);
 
     // ---- Placar de transmissão
     const tx = B.el('section', 'transmissao'); tx.setAttribute('aria-label', 'Placar da partida');

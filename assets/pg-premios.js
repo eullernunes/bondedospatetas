@@ -5,7 +5,7 @@ Bonde.pagina({
   render(M, main) {
     const B = Bonde;
     B.titulo('Prêmios');
-    B.migalhas([['Início', 'index.html'], ['Prêmios']]);
+    B.migalhas([['Início', './'], ['Prêmios']]);
     const cab = B.el('div', 'titulo-pg');
     cab.append(B.el('h1', null, 'Prêmios do Bonde'), B.el('p', null, 'Troféus de papelão, entregues toda semana só com base nos números. Ninguém está a salvo.'));
     main.append(cab, B.blocoPremiosSemana(M, { id: 'semana', regra: false }).box);
@@ -66,7 +66,7 @@ Bonde.pagina({
     side.append(tq);
 
     // Reis dos mapas
-    const rm = B.caixa('Reis dos mapas', B.link('mapas.html', 'sub', 'Ver mapas'));
+    const rm = B.caixa('Reis dos mapas', B.link('mapas', 'sub', 'Ver mapas'));
     const reis = B.calcularMapas(M).filter((x) => x.rei);
     if (!reis.length) rm.append(B.el('p', 'mini-vazio', 'Sem mapas registrados, sem coroas por enquanto.'));
     else {

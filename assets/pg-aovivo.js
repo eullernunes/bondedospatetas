@@ -6,7 +6,7 @@ Bonde.pagina({
   render(M, main) {
     const B = Bonde;
     B.titulo('Ao vivo');
-    B.migalhas([['Início', 'index.html'], ['Ao vivo']]);
+    B.migalhas([['Início', './'], ['Ao vivo']]);
 
     const raiz = B.el('div', 'aovivo');
     main.append(raiz);
@@ -165,7 +165,7 @@ Bonde.pagina({
       const d = B.el('div', 'av-sem');
       const quem = e.servidor.online ? e.servidor.jogadores.filter((j) => !j.bot) : [];
       const box = B.caixa('No servidor agora', e.servidor.online ? B.plural(quem.length, 'pessoa', 'pessoas') : '');
-      if (!e.servidor.online) box.append(B.vazio('Ninguém jogando', 'Quando alguém der .start no competitivo, o placar, o killfeed e a tabela aparecem aqui na hora.', B.link('resultados.html', 'sub', 'Ver os últimos resultados')));
+      if (!e.servidor.online) box.append(B.vazio('Ninguém jogando', 'Quando alguém der .start no competitivo, o placar, o killfeed e a tabela aparecem aqui na hora.', B.link('resultados', 'sub', 'Ver os últimos resultados')));
       else if (!quem.length) box.append(B.el('p', 'mini-vazio', 'Servidor ligado e vazio. Bora jogar?'));
       else {
         const ul = B.el('ul', 'av-online');

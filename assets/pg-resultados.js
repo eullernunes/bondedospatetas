@@ -4,7 +4,7 @@ Bonde.pagina({
   render(M, main) {
     const B = Bonde;
     B.titulo('Resultados');
-    B.migalhas([['Início', 'index.html'], ['Resultados']]);
+    B.migalhas([['Início', './'], ['Resultados']]);
     const q = B.params();
     const mapas = B.calcularMapas(M);
     const estado = {
@@ -30,7 +30,7 @@ Bonde.pagina({
       if (estado.mapa) ps = ps.filter((m) => m.mapa === estado.mapa);
       desc.textContent = `${B.plural(ps.length, 'partida', 'partidas')}, ${B.descricaoPeriodo(M, estado.periodo)}${estado.mapa ? ', na ' + B.nomeMapa(estado.mapa) : ''}.`;
       corpo.replaceChildren(ps.length ? B.listaResultados(ps, { porDia: true }) : B.vazio('Nenhuma partida nesse filtro', 'Tente outro período ou outro mapa.'));
-      history.replaceState(null, '', B.url('resultados.html', { periodo: estado.periodo === 'todos' ? '' : estado.periodo, mapa: estado.mapa }));
+      history.replaceState(null, '', B.url('resultados', { periodo: estado.periodo === 'todos' ? '' : estado.periodo, mapa: estado.mapa }));
     }
     main.append(cab, filtros, box);
     desenhar();

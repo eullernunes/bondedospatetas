@@ -4,7 +4,7 @@ Bonde.pagina({
   render(M, main) {
     const B = Bonde;
     B.titulo('Sobre o Bonde');
-    B.migalhas([['Início', 'index.html'], ['Sobre o Bonde']]);
+    B.migalhas([['Início', './'], ['Sobre o Bonde']]);
     const cab = B.el('div', 'titulo-pg');
     cab.append(B.el('h1', null, 'Sobre o Bonde'),
       B.el('p', null, 'Uma turma que se junta para jogar mix de CS2 no próprio servidor. Este site conta os números de cada partida e entrega troféus de papelão toda semana.'));

@@ -4,13 +4,13 @@ Bonde.pagina({
   render(M, main) {
     const B = Bonde;
     B.titulo('Mapas');
-    B.migalhas([['Início', 'index.html'], ['Mapas']]);
+    B.migalhas([['Início', './'], ['Mapas']]);
     const mapas = B.calcularMapas(M);
     const cab = B.el('div', 'titulo-pg');
     cab.append(B.el('h1', null, 'Mapas'), B.el('p', null, `Cada mapa tem um Rei: o melhor Rating com pelo menos ${B.CONFIG.MIN_PARTIDAS_REI_MAPA} partidas nele.`));
     main.append(cab);
     if (!mapas.length) {
-      main.append(B.vazio('Ainda sem mapas registrados', `As ${B.plural(M.partidas.length, 'partida', 'partidas')} de agora vieram sem o nome do mapa. Quando o servidor começar a registrar, os cards e os Reis aparecem aqui sozinhos.`, B.link('resultados.html', null, 'Ver os resultados')));
+      main.append(B.vazio('Ainda sem mapas registrados', `As ${B.plural(M.partidas.length, 'partida', 'partidas')} de agora vieram sem o nome do mapa. Quando o servidor começar a registrar, os cards e os Reis aparecem aqui sozinhos.`, B.link('resultados', null, 'Ver os resultados')));
       return;
     }
     const grade = B.el('div', 'mgrid');

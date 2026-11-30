@@ -4,7 +4,7 @@ Bonde.pagina({
   render(M, main) {
     const B = Bonde;
     B.titulo('Jogadores');
-    B.migalhas([['Início', 'index.html'], ['Jogadores']]);
+    B.migalhas([['Início', './'], ['Jogadores']]);
     const minP = B.CONFIG.MIN_PARTIDAS_GERAL;
     const hall = B.calcularHall(M);
     const mapas = B.calcularMapas(M);
@@ -39,7 +39,7 @@ Bonde.pagina({
     function desenhar() {
       const lista = B.ordenarRanking(M.ranking, ordem, ordem === 'nome' ? 1 : -1, minP, ordem === 'rating');
       album.replaceChildren(...lista.map(figurinha));
-      history.replaceState(null, '', B.url('jogadores.html', { ordem: ordem === 'rating' ? '' : ordem }));
+      history.replaceState(null, '', B.url('jogadores', { ordem: ordem === 'rating' ? '' : ordem }));
     }
     main.append(cab, filtros, album, B.el('p', 'note', `Por Rating, quem jogou menos de ${minP} partidas fica no fim do álbum.`));
     desenhar();

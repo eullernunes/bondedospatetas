@@ -6,9 +6,9 @@ Bonde.pagina({
     const B = Bonde;
     const id = B.params().get('id') || '';
     const p = M.jogadores.get(id);
-    if (!p) throw new B.NaoEncontrado('Jogador não encontrado', `Ninguém com o código "${id}" passou pelo servidor. Confira o endereço ou procure no álbum.`, ['Ver o álbum de jogadores', 'jogadores.html']);
+    if (!p) throw new B.NaoEncontrado('Jogador não encontrado', `Ninguém com o código "${id}" passou pelo servidor. Confira o endereço ou procure no álbum.`, ['Ver o álbum de jogadores', 'jogadores']);
     B.titulo(p.nome);
-    B.migalhas([['Início', 'index.html'], ['Jogadores', 'jogadores.html'], [p.nome]]);
+    B.migalhas([['Início', './'], ['Jogadores', 'jogadores'], [p.nome]]);
 
     const ps = M.partidas.filter((m) => m.js.some((j) => j.id === id));   // mais recente primeiro
     const minhas = ps.map((m) => m.js.find((j) => j.id === id));
@@ -93,7 +93,7 @@ Bonde.pagina({
 
     // ---------------------------------------------------------------
     function boxTrofeus() {
-      const box = B.caixa('Troféus', B.link('premios.html#hall', 'sub', 'Hall da Fama'));
+      const box = B.caixa('Troféus', B.link('premios#hall', 'sub', 'Hall da Fama'));
       if (!trofeus.length && !reis.length) { box.append(B.el('p', 'mini-vazio', 'Nenhum troféu ainda. Uma boa semana no servidor resolve isso.')); return box; }
       const album = B.el('div', 'album-trof');
       for (const x of reis) {

@@ -5,7 +5,7 @@ Bonde.pagina({
   render(M, main) {
     const B = Bonde;
     B.titulo('Estatísticas');
-    B.migalhas([['Início', 'index.html'], ['Estatísticas']]);
+    B.migalhas([['Início', './'], ['Estatísticas']]);
     const q = B.params();
     const mapas = B.calcularMapas(M);
     const estado = {
@@ -33,7 +33,7 @@ Bonde.pagina({
       const ranking = B.agregar(ps, M.apelidos);
       const comAdr = ranking.some((p) => p.adr != null);
       desc.textContent = `${B.plural(ps.length, 'partida', 'partidas')}, ${B.descricaoPeriodo(M, estado.periodo)}${estado.mapa ? ', na ' + B.nomeMapa(estado.mapa) : ''}.`;
-      history.replaceState(null, '', B.url('estatisticas.html', { periodo: estado.periodo === 'todos' ? '' : estado.periodo, mapa: estado.mapa }));
+      history.replaceState(null, '', B.url('estatisticas', { periodo: estado.periodo === 'todos' ? '' : estado.periodo, mapa: estado.mapa }));
 
       const rk = B.caixa('Ranking', 'Toque no cabeçalho para ordenar');
       rk.append(B.tabela(B.colunasRanking(comAdr), {
