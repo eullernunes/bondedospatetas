@@ -16,7 +16,7 @@
 // ("j" + HMAC-SHA256(BONDE_SALT, steamid)[:8]), que liga ao perfil e à foto.
 
 import { codigoJogador } from './acesso.js';
-import { corsHeaders, json, exigirLiberado, rotaEntrar, rotaRetorno, rotaSair, rotaEu } from './login.js';
+import { corsHeaders, json, exigirLiberado, rotaEntrar, rotaRetorno, rotaSair, rotaEu, rotaSessaoDev } from './login.js';
 import { rotaAdmin } from './admin.js';
 
 const MAX_KILLFEED = 40;
@@ -46,6 +46,7 @@ export default {
     if (rota === 'GET /auth/retorno') return rotaRetorno(url, env);
     if (rota === 'POST /auth/sair') return rotaSair(req, env, cors);
     if (rota === 'GET /eu') return rotaEu(req, env, cors);
+    if (rota === 'GET /dev/sessao') return rotaSessaoDev(url, env); // 404 fora do desenvolvimento
 
     // Painel de admin
     if (url.pathname.startsWith('/admin/')) return rotaAdmin(req, url, env, cors);

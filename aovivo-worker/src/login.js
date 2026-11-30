@@ -111,3 +111,17 @@ export async function rotaEu(req, env, cors) {
   if (!u) return json({ logado: false }, 200, cors);
   return json({ logado: true, codigo: u.codigo, nome: u.nome, status: u.status, admin: u.admin }, 200, cors);
 }
+
+/**
+ * SÓ EM DESENVOLVIMENTO (env.DEV === '1', definido apenas no .dev.vars): cria uma sessão para o
+ * SteamID informado e volta para a página, para tirar prints locais sem passar pela Steam.
+ * Em produção esta rota não existe (responde 404).
+ */
+export async function rotaSessaoDev(url, env) {
+  if (env.DEV !== '1') return new Response('não encontrado', { status: 404 });
+  const steamid = url.searchParams.get('steamid') || '';
+  if (!(await banco.acharUsuario(env.BANCO, steamid))) return new Response('usuário não existe no banco local', { status: 400 });
+  const id = novoIdSessao();
+  await banco.gravarSessao(env.BANCO, await hashSessao(id), steamid, new Date(Date.now() + TRINTA_DIAS_MS).toISOString());
+  return redirecionar(env.SITE_URL + voltaSegura(url.searchParams.get('volta')), { 'Set-Cookie': cookieSessao(id).replace('; Secure', '') });
+}
