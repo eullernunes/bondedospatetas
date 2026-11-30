@@ -285,9 +285,9 @@
    * A piada é sorteada pela semana: sempre a mesma para a mesma semana.
    */
   const PREMIOS = [
-    { chave: 'pato', icone: '★', titulo: 'Pato da Semana', regra: 'Maior Rating Pateta, entre quem atingiu o mínimo de partidas.',
+    { chave: 'pato', icone: '★', titulo: 'Pateta da Semana', regra: 'Maior Rating Pateta, entre quem atingiu o mínimo de partidas.',
       calc: (c) => (c.fixos.length ? ((p) => ({ p, valor: `Rating ${fDec(p.rating, 2)}` }))(melhor(c.fixos, 'rating')) : null),
-      piadas: ['Melhor Rating da semana. O lago inteiro bate palma.', 'Ganhou um pão velho no lago do parque e a inveja do servidor.', 'Rating tão alto que os outros patos pediram autógrafo.', 'Nadou de braçada enquanto o resto se afogava no mid.'] },
+      piadas: ['Melhor Rating da semana. A quebrada inteira bate palma.', 'Ganhou o boné de aba reta e a inveja do servidor.', 'Rating tão alto que os outros patetas pediram autógrafo.', 'Hyuck! Carregou o time enquanto o resto se perdia no mid.'] },
     { chave: 'lanterna', icone: '☾', titulo: 'Lanterna de Ouro', ruim: true, regra: 'Menor Rating Pateta entre quem atingiu o mínimo de partidas.',
       calc: (c) => (c.fixos.length >= 2 ? ((p) => ({ p, valor: `Rating ${fDec(p.rating, 2)}` }))(pior(c.fixos, 'rating')) : null),
       piadas: ['Alguém tem que iluminar o fim da tabela.', 'Segurou a lanterna pra galera achar o caminho de volta.', 'Último lugar com dignidade: pelo menos apareceu pra jogar.', 'A tabela também tem chão, e ele está cuidando dele.'] },
@@ -443,7 +443,7 @@
     const add = (forte, resto, href) => out.push({ forte, resto, href });
     const destaque = semanaEmDestaque(M);
     const pato = destaque.premios && destaque.premios.find((a) => a.chave === 'pato');
-    if (pato) add(`${pato.p.nome} é o Pato da Semana`, ` (${intervaloSemana(destaque.chave)}) com Rating ${fDec(pato.p.rating, 2)}`, urlJogador(pato.p.id));
+    if (pato) add(`${pato.p.nome} é o Pateta da Semana`, ` (${intervaloSemana(destaque.chave)}) com Rating ${fDec(pato.p.rating, 2)}`, urlJogador(pato.p.id));
     for (const m of M.partidas.slice(0, 6)) { const h = manchetePartida(m); if (h) add(h[0], h[1], urlPartida(m)); }
     const r = M.ranking;
     const linhas = M.partidas.flatMap((m) => m.js);
@@ -462,7 +462,7 @@
     }
     const tiros = r.reduce((s, p) => s + p.tiros, 0), acertos = r.reduce((s, p) => s + p.acertos, 0);
     if (tiros) add(`Servidor já disparou ${fInt(tiros)} tiros`, ` e só ${fPct(100 * acertos / tiros)} acertaram alguém`, 'estatisticas.html');
-    if (!out.length) add('Plantão sem notícia', ': os patos foram dormir cedo');
+    if (!out.length) add('Plantão sem notícia', ': os patetas foram dormir cedo');
     return out;
   }
 
@@ -505,7 +505,7 @@
    * semFoto: não tenta fotos/<id>.jpg (usado para times sem "capitão").
    */
   /** Mascote do Bonde (o Pateta de quebrada da camisa), em PNG com fundo transparente. */
-  const MASCOTE_IMG = 'assets/mascote.png?v=202611300148';
+  const MASCOTE_IMG = 'assets/mascote.png?v=202611300902';
 
   function avatar(j, tam = 'sm', semFoto = false) {
     const caixa = el('span', 'av av-' + tam);
@@ -802,7 +802,7 @@
     ['premios', 'Prêmios', 'premios.html', ['M8 4h8v5a4 4 0 0 1-8 0z', 'M8 6H5a3 3 0 0 0 3 4', 'M16 6h3a3 3 0 0 1-3 4', 'M12 13v4', 'M8 21h8', 'M10 17h4v4h-4z']],
   ];
   // Logo fixo (texto estático, sem dados): o mascote sobre laranja.
-  const LOGO_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#E8742B"/><image href="assets/mascote.png?v=202611300148" x="3" y="3" width="34" height="38" preserveAspectRatio="xMidYMax meet"/></svg>';
+  const LOGO_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#E8742B"/><image href="assets/mascote.png?v=202611300902" x="3" y="3" width="34" height="38" preserveAspectRatio="xMidYMax meet"/></svg>';
 
   /** "há 12 min", "há 3 h", "em 29/11/2026". */
   function tempoRelativo(t) {

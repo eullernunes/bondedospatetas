@@ -49,7 +49,7 @@ Bonde.pagina({
         const d = B.el('div', 'degrau p' + (pos + 1));
         const jog = M.jogadores.get(r.id) || r;
         const a = B.link(B.urlJogador(r.id), 'pl'); a.append(B.avatar(jog, 'md'), B.el('span', 'nm', jog.nome));
-        d.append(a, B.el('span', 'tot', `${B.plural(r.total, 'troféu', 'troféus')}${r.patos ? `, ${r.patos}× pato` : ''}`), B.el('div', 'bloco', String(pos + 1)));
+        d.append(a, B.el('span', 'tot', `${B.plural(r.total, 'troféu', 'troféus')}${r.patos ? `, ${r.patos}× Pateta da Semana` : ''}`), B.el('div', 'bloco', String(pos + 1)));
         deg.append(d);
       }
       tq.append(deg);
@@ -61,7 +61,7 @@ Bonde.pagina({
         li.append(B.el('span', 'ps', String(i + 1)), B.linkJogador(M.jogadores.get(r.id) || r), B.el('span', 'tot', String(r.total)), det);
         ol.append(li);
       });
-      tq.append(ol, B.el('p', 'note', 'Ordem: mais patos da semana, depois troféus bons, depois o total. Vermelho é troféu de zoeira.'));
+      tq.append(ol, B.el('p', 'note', 'Ordem: mais vezes Pateta da Semana, depois troféus bons, depois o total. Vermelho é troféu de zoeira.'));
     }
     side.append(tq);
 
@@ -91,7 +91,7 @@ Bonde.pagina({
       div.append(ic, nome, B.el('dd', null, d.regra));
       dl.append(div);
     }
-    reg.append(dl, B.el('p', 'regra', `Uma semana só entrega troféus com ${B.CONFIG.MIN_PARTIDAS_PARA_PREMIAR} ou mais partidas. Os prêmios de média (Pato, Lanterna, Mão de Alface e Cabeça de Ímã) exigem ${B.CONFIG.MIN_PARTIDAS_RECORTE} partidas na semana. As piadas mudam de uma semana para outra. É tudo brincadeira: o alvo é o desempenho no jogo, nunca a pessoa.`));
+    reg.append(dl, B.el('p', 'regra', `Uma semana só entrega troféus com ${B.CONFIG.MIN_PARTIDAS_PARA_PREMIAR} ou mais partidas. Os prêmios de média (Pateta da Semana, Lanterna, Mão de Alface e Cabeça de Ímã) exigem ${B.CONFIG.MIN_PARTIDAS_RECORTE} partidas na semana. As piadas mudam de uma semana para outra. É tudo brincadeira: o alvo é o desempenho no jogo, nunca a pessoa.`));
 
     main.append(cols, reg);
   },

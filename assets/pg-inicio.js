@@ -73,18 +73,18 @@ function hero(M, destaque) {
   let p, titulo, frase, ref;
   if (premio) {
     p = premio.p;
-    titulo = `${p.nome} foi o pato da semana`;
+    titulo = `${p.nome} foi o Pateta da Semana`;
     frase = premio.piada;
     ref = destaque.final ? `Resultado final da semana de ${B.intervaloSemana(destaque.chave)}` : `Semana de ${B.intervaloSemana(destaque.chave)}, ainda em andamento`;
   } else {
     const fixos = M.ranking.filter((x) => x.partidas >= B.CONFIG.MIN_PARTIDAS_GERAL);
     if (!fixos.length) {
       const s = B.el('section', 'hero');
-      s.append(B.vazio('Ainda não tem pato', 'Assim que alguém completar algumas partidas, a figurinha dourada aparece aqui.'));
+      s.append(B.vazio('Ainda não tem Pateta da Semana', 'Assim que alguém completar algumas partidas, a figurinha dourada aparece aqui.'));
       return s;
     }
     p = B.melhor(fixos, 'rating');
-    titulo = `${p.nome} é o pato supremo`;
+    titulo = `${p.nome} é o Pateta supremo`;
     frase = 'A semana ainda não tem troféus, então o trono fica com o melhor Rating de todos os tempos.';
     ref = `Todos os tempos, entre quem jogou ${B.CONFIG.MIN_PARTIDAS_GERAL} partidas ou mais`;
   }
@@ -95,7 +95,7 @@ function hero(M, destaque) {
   const fig = B.figurinha('a', '', p.id);
   fig.href = B.urlJogador(p.id);
   fig.setAttribute('aria-label', `Perfil de ${p.nome}`);
-  const tit = B.el('span', 'fig-tit'); tit.append(B.el('b', null, premio ? 'Pato da semana' : 'Pato supremo'), B.el('span', null, geral.apelido || ''));
+  const tit = B.el('span', 'fig-tit'); tit.append(B.el('b', null, premio ? 'Pateta da Semana' : 'Pateta supremo'), B.el('span', null, geral.apelido || ''));
   fig.append(B.avatar(p, 'xl'), B.el('span', 'fig-nome', p.nome), tit);
   B.ativarHolo(fig);
 

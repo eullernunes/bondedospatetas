@@ -128,7 +128,7 @@ Bonde.pagina({
       cartao('Melhor partida', melhor, false, ['Nesse dia ele era o servidor.', 'Jogou como se tivesse lido o manual.', 'Partida pra emoldurar e pendurar na sala.', 'Até o mouse pediu autógrafo.']);
       if (minhas.length >= 2) {
         const pior = minhas.reduce((a, b) => (b.rating < a.rating ? b : a));
-        cartao('Pior partida', pior, true, ['Dia de folga da mira.', 'O mouse estava sem pilha, certeza.', 'Até o pato do avatar ficou com vergonha.', 'Jogou de olho fechado pra dar chance aos outros.', 'A culpa foi do ping. Sempre é.']);
+        cartao('Pior partida', pior, true, ['Dia de folga da mira.', 'O mouse estava sem pilha, certeza.', 'Até o Pateta do avatar ficou com vergonha.', 'Jogou de olho fechado pra dar chance aos outros.', 'A culpa foi do ping. Sempre é.']);
       } else g.append(B.el('div', 'sub', 'Só uma partida até agora: a pior ainda está por vir.'));
       box.append(g);
       return box;
@@ -206,7 +206,7 @@ Bonde.pagina({
       }
       const lista = [...por.values()].map((r) => Object.assign(r, { apr: r.v + r.d ? 100 * r.v / (r.v + r.d) : null }))
         .sort((a, b) => b.juntos - a.juntos || (b.apr ?? -1) - (a.apr ?? -1)).slice(0, 8);
-      if (!lista.length) { box.append(B.el('p', 'mini-vazio', 'Sempre jogou sozinho. Lobo solitário, ou pato.')); return box; }
+      if (!lista.length) { box.append(B.el('p', 'mini-vazio', 'Sempre jogou sozinho. Lobo solitário, ou só pateta mesmo.')); return box; }
       box.append(B.tabela([
         { k: 'nome', rotulo: 'Companheiro', cls: 'l', valor: (r) => r.nome, render: (r) => B.linkJogador(r, { apelido: true }) },
         { k: 'juntos', rotulo: 'Partidas juntos' },

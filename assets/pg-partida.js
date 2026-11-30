@@ -53,7 +53,7 @@ Bonde.pagina({
       g.append(f);
     };
     const pato = B.topo(todos, 'rating');
-    cartao('Pato da partida', pato, 'Rating ' + B.fDec(pato.rating, 2));
+    cartao('Pateta da partida', pato, 'Rating ' + B.fDec(pato.rating, 2));
     const k = B.topo(todos, 'kills'); cartao('Mais kills', k, `${k.kills} kills`);
     const dn = B.topo(todos, 'damage'); cartao(m.rounds ? 'Maior ADR' : 'Mais dano', dn, m.rounds ? `${B.fDec(dn.adr, 1)} ADR` : `${B.fInt(dn.damage)} de dano`);
     const hsL = todos.filter((j) => j.kills >= 5); if (hsL.length) { const x = B.topo(hsL, 'hs_pct'); cartao('Mira na testa', x, `${B.fPct(x.hs_pct)} de HS`); }

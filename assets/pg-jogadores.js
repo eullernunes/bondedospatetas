@@ -30,7 +30,7 @@ Bonde.pagina({
       const selos = B.el('span', 'selos');
       for (const x of mapas) if (x.rei && x.rei.id === p.id) selos.append(B.el('span', 'selo rei', '👑 ' + x.nome));
       const reg = hall.placar.find((r) => r.id === p.id);
-      if (reg && reg.patos) selos.append(B.el('span', 'selo', `${reg.patos}× pato`));
+      if (reg && reg.patos) selos.append(B.el('span', 'selo', `${reg.patos}× Pateta da Semana`));
       if (reg && reg.total - reg.patos > 0) selos.append(B.el('span', 'selo', B.plural(reg.total - reg.patos, 'troféu', 'troféus')));
       if (selos.childNodes.length) a.append(selos);
       a.setAttribute('aria-label', `${p.nome}, ${p.apelido}, Rating ${B.fDec(p.rating, 2)}, ${B.plural(p.partidas, 'partida', 'partidas')}`);
