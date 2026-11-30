@@ -589,3 +589,47 @@ footer nav a:hover { color: var(--ink); }
 .capa-de_vertigo { background-image: url(mapas/de_vertigo.jpg); background-color: #5a6a7a; }
 .mcard .capa { height: auto; aspect-ratio: 16 / 7; }
 .mapa-head .capa { height: auto; aspect-ratio: 16 / 5; }
+
+/* ---------- Ao vivo ---------- */
+.nav-aovivo.ligado::after { content: 'AO VIVO'; margin-left: 6px; padding: 1px 6px; border-radius: 4px; background: var(--bad); color: #fff; font-size: 10px; font-weight: 700; letter-spacing: .04em; vertical-align: 2px; animation: av-pisca 1.6s ease-in-out infinite; }
+@keyframes av-pisca { 50% { opacity: .45; } }
+.aovivo { display: grid; gap: 28px; }
+.av-status { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 14px; border-radius: 10px; background: var(--surface); font-size: 14px; color: var(--muted); }
+.av-status b { color: var(--ink); font-size: 15px; }
+.av-status .ponto { width: 10px; height: 10px; border-radius: 50%; background: var(--muted); }
+.av-status.ligado .ponto { background: var(--bad); box-shadow: 0 0 0 4px var(--bad-soft); animation: av-pisca 1.6s ease-in-out infinite; }
+.av-status.ligado b { color: var(--bad-ink); }
+.av-status.online .ponto { background: var(--good); }
+.av-status .quando { margin-left: auto; font-size: 13px; }
+.av-placar { position: relative; overflow: hidden; border-radius: 16px; padding: 24px 24px 18px; isolation: isolate; }
+.av-placar .av-fundo { position: absolute; inset: 0; z-index: -1; opacity: .22; }
+.av-placar .av-fundo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent, var(--bg)); }
+.placar .lado.lado-ct .t, .placar .num .n-ct { color: var(--ct-ink); }
+.placar .lado.lado-t .t, .placar .num .n-t { color: var(--tr-ink); }
+.av-rounds { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px; }
+.av-rounds i { width: 12px; height: 18px; border-radius: 3px; background: var(--muted); }
+.av-rounds i.ct { background: var(--ct); } .av-rounds i.t { background: var(--tr); }
+.av-rounds .meio { width: 10px; }
+.av-corpo { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+.av-times { display: grid; gap: 28px; }
+.av-time.lado-ct .secao-h h2 { color: var(--ct-ink); } .av-time.lado-t .secao-h h2 { color: var(--tr-ink); }
+.av-kf { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.av-kf li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 10px; border-radius: 8px; background: var(--surface); font-size: 14px; }
+.av-kf li:first-child { animation: av-entra .4s ease-out; }
+@keyframes av-entra { from { transform: translateY(-6px); opacity: 0; } }
+.av-kf .rd { color: var(--muted); font-size: 12px; min-width: 26px; }
+.av-kf .q { font-weight: 700; text-decoration: none; }
+.av-kf .q.ct { color: var(--ct-ink); } .av-kf .q.t { color: var(--tr-ink); }
+.av-kf .q.morto { opacity: .8; font-weight: 600; }
+.av-kf .arma { padding: 1px 7px; border-radius: 5px; background: var(--surface-2); font-size: 12px; font-weight: 600; }
+.av-kf .arma.esp { background: var(--tr); color: #151A24; }
+.av-kf .tags { display: inline-flex; gap: 4px; }
+.av-kf .tags i { font-style: normal; font-size: 11px; padding: 1px 5px; border-radius: 4px; border: 1px solid var(--line); color: var(--muted); }
+.av-kf .tags i.hs { border-color: var(--bad); color: var(--bad-ink); }
+.av-online { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; }
+.av-online li { padding: 8px 10px; border-radius: 8px; background: var(--surface); border-left: 3px solid var(--line); }
+.av-online li.ct { border-left-color: var(--ct); } .av-online li.t { border-left-color: var(--tr); }
+@media (prefers-reduced-motion: reduce) { .nav-aovivo.ligado::after, .av-status.ligado .ponto, .av-kf li:first-child { animation: none; } }
+@media (max-width: 900px) { .av-corpo { grid-template-columns: 1fr; } .av-status .quando { margin-left: 0; } }
+.aovivo > *, .av-corpo > *, .av-times > * { min-width: 0; }
+@media (max-width: 600px) { .av-placar { padding: 16px 10px 14px; } .av-kf li { font-size: 13px; } }

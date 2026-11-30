@@ -1,0 +1,170 @@
+/* Ao vivo: o que está rolando agora no servidor. Recebe o estado do serviço
+   (Cloudflare Worker) por WebSocket; se o WebSocket cair, consulta a cada 5 s.
+   Placar com a foto do mapa, rounds, killfeed, tabela de cada time e quem está online. */
+Bonde.pagina({
+  menu: 'aovivo',
+  render(M, main) {
+    const B = Bonde;
+    B.titulo('Ao vivo');
+    B.migalhas([['Início', 'index.html'], ['Ao vivo']]);
+
+    const raiz = B.el('div', 'aovivo');
+    main.append(raiz);
+    const base = B.CONFIG.AOVIVO_URL;
+    let ultimo = null;
+
+    // ------------------------------------------------------------ conexão
+    let ws = null, tentativas = 0, timerPoll = null;
+    const aplicar = (e) => { ultimo = e; desenhar(e); };
+    function poll() {
+      fetch(base + '/estado', { cache: 'no-store' }).then((r) => r.json()).then(aplicar)
+        .catch(() => { if (!ultimo) desenharErro(); });
+    }
+    function conectar() {
+      try { ws = new WebSocket(base.replace(/^http/, 'ws') + '/ws'); } catch { iniciarPoll(); return; }
+      ws.onmessage = (m) => { tentativas = 0; pararPoll(); aplicar(JSON.parse(m.data)); };
+      ws.onclose = () => { iniciarPoll(); setTimeout(conectar, Math.min(30000, 2000 * 2 ** tentativas++)); };
+      ws.onerror = () => { try { ws.close(); } catch {} };
+    }
+    function iniciarPoll() { if (!timerPoll) { poll(); timerPoll = setInterval(poll, 5000); } }
+    function pararPoll() { clearInterval(timerPoll); timerPoll = null; }
+    conectar();
+    // O relógio do "há X s" e o "servidor parado" mudam mesmo sem evento novo.
+    setInterval(() => { if (ultimo) desenhar(ultimo); }, 15000);
+
+    // ------------------------------------------------------------ desenho
+    const jogadorSite = (j) => (j && j.id && M.jogadores.get(j.id)) || j;
+    function nomeLink(j, cls) {
+      if (!j) return B.el('span', cls, '?');
+      const s = jogadorSite(j);
+      const a = j.id ? B.link(B.urlJogador(j.id), cls, s.nome || j.nome) : B.el('span', cls, j.nome);
+      return a;
+    }
+
+    function desenharErro() {
+      raiz.replaceChildren(B.vazio('Sem sinal do servidor', 'Não deu para falar com o serviço ao vivo agora. A página tenta de novo sozinha a cada poucos segundos.'));
+    }
+
+    function desenhar(e) {
+      const p = e.partida;
+      const recente = p && (p.ativa || (p.fim && Date.now() - Date.parse(p.fim) < 2 * 3600 * 1000));
+      raiz.replaceChildren(faixaStatus(e, p));
+      if (recente) raiz.append(placar(p), killfeedETimes(e, p));
+      else raiz.append(semPartida(e));
+    }
+
+    function faixaStatus(e, p) {
+      const d = B.el('div', 'av-status');
+      let txt, cls;
+      if (p && p.ativa) { txt = 'AO VIVO'; cls = 'ligado'; }
+      else if (e.servidor.online) { txt = e.servidor.aquecimento ? 'Servidor no aquecimento' : 'Servidor ligado, sem partida valendo'; cls = 'online'; }
+      else { txt = 'Servidor parado'; cls = 'off'; }
+      d.classList.add(cls);
+      d.append(B.el('i', 'ponto'), B.el('b', null, txt));
+      if (e.servidor.online && e.servidor.mapa) d.append(B.el('span', null, `${B.nomeMapa(e.servidor.mapa)} · ${B.plural(e.servidor.jogadores.filter((j) => !j.bot).length, 'pessoa', 'pessoas')} no servidor`));
+      if (e.atualizado_em) d.append(B.el('span', 'quando', 'último evento ' + B.tempoRelativo(Date.parse(e.atualizado_em))));
+      return d;
+    }
+
+    function placar(p) {
+      const t1 = p.times.team1 || { nome: 'Time 1', placar: 0, jogadores: [] };
+      const t2 = p.times.team2 || { nome: 'Time 2', placar: 0, jogadores: [] };
+      const mapa = p.mapa || (ultimo && ultimo.servidor.mapa);
+      const tx = B.el('section', 'transmissao av-placar');
+      tx.setAttribute('aria-label', 'Placar ao vivo');
+      if (mapa) { const fundo = B.el('div', 'av-fundo capa capa-' + mapa); fundo.setAttribute('aria-hidden', 'true'); tx.append(fundo); }
+      const pl = B.el('div', 'placar');
+      const lado = (t, cls) => {
+        const d = B.el('div', 'lado ' + cls + ' lado-' + (t.lado || 'x'));
+        const txt = B.el('div');
+        const st = !p.ativa && p.vencedor ? (p.vencedor === (cls === 'a' ? 'team1' : 'team2') ? ['Vitória', 'v'] : ['Derrota', '']) : [t.lado === 'ct' ? 'jogando de CT' : t.lado === 't' ? 'jogando de TR' : '', ''];
+        txt.append(B.el('span', 't', t.nome), B.el('span', 'res ' + st[1], st[0]));
+        const cap = t.jogadores.find((j) => j.nome === t.nome) || t.jogadores[0];
+        d.append(cap ? B.avatar(jogadorSite(cap), 'lg') : B.avatar({ nome: t.nome }, 'lg', true), txt);
+        return d;
+      };
+      const centro = B.el('div');
+      const nm = B.el('div', 'num');
+      nm.append(B.el('span', 'n-' + (t1.lado || 'x'), String(t1.placar)), B.el('span', 'x', ':'), B.el('span', 'n-' + (t2.lado || 'x'), String(t2.placar)));
+      centro.append(nm, B.el('div', 'unid', p.ativa ? `round ${p.round + 1}` : 'fim de jogo'));
+      pl.append(lado(t1, 'a'), centro, lado(t2, 'b'));
+      tx.append(pl);
+      // Sequência de rounds: cada marcador na cor do lado de quem ganhou
+      if (p.rounds.length) {
+        const r = B.el('div', 'av-rounds'); r.setAttribute('aria-label', 'Rounds');
+        for (const rd of p.rounds) {
+          const i = B.el('i', (rd.lado || 'x') + (rd.time === 'team1' ? ' t1' : ' t2'));
+          i.title = `Round ${rd.n}: ${rd.time === 'team1' ? t1.nome : t2.nome}`;
+          if (rd.n === 13) r.append(B.el('span', 'meio'));
+          r.append(i);
+        }
+        tx.append(r);
+      }
+      const meta = B.el('div', 'meta-partida');
+      const item = (rot, val) => { const s = B.el('span', null, rot); const b = B.el('b'); if (val instanceof Node) b.append(val); else b.textContent = val; s.prepend(b); meta.append(s); };
+      item('Mapa', mapa ? B.link(B.urlMapa(mapa), null, B.nomeMapa(mapa)) : '?');
+      item('Começou', B.fmtHora(Date.parse(p.inicio)));
+      item('Rounds jogados', String(p.rounds.length));
+      tx.append(meta);
+      return tx;
+    }
+
+    function killfeedETimes(e, p) {
+      const wrap = B.el('div', 'av-corpo');
+      // Tabelas dos dois times
+      const times = B.el('div', 'av-times');
+      for (const [k, cls] of [['team1', 'a'], ['team2', 'b']]) {
+        const t = p.times[k];
+        if (!t) continue;
+        const box = B.caixa(t.nome, t.lado === 'ct' ? 'CT' : t.lado === 't' ? 'TR' : '', { cls: 'av-time lado-' + (t.lado || 'x') });
+        const rounds = Math.max(1, p.rounds.length);
+        const cols = [
+          { k: 'nome', rotulo: 'Jogador', cls: 'l stk', valor: (j) => j.nome, render: (j) => (j.id ? B.linkJogador(jogadorSite(j)) : B.el('span', 'pl', j.nome)) },
+          { k: 'k', rotulo: 'K' }, { k: 'd', rotulo: 'M' }, { k: 'a', rotulo: 'A' },
+          { k: 'saldo', rotulo: '+/-', valor: (j) => j.k - j.d, render: (j) => B.fSaldo(j.k - j.d), classe: (j) => (j.k >= j.d ? 'good' : 'bad') },
+          { k: 'adr', rotulo: 'ADR', valor: (j) => j.dano / rounds, render: (j) => B.fDec(j.dano / rounds, 0) },
+          { k: 'hs', rotulo: 'HS %', valor: (j) => (j.k ? (100 * j.hs) / j.k : 0), render: (j) => (j.k ? B.fDec((100 * j.hs) / j.k, 0) : '0') },
+        ];
+        box.append(B.tabela(cols, { linhas: t.jogadores, ordem: { k: 'k', dir: -1 } }));
+        times.append(box);
+      }
+      // Killfeed
+      const kf = B.caixa('Killfeed', e.killfeed.length ? B.plural(e.killfeed.length, 'kill recente', 'kills recentes') : '');
+      if (!e.killfeed.length) kf.append(B.el('p', 'mini-vazio', 'Nenhuma kill ainda. Assim que alguém cair, aparece aqui.'));
+      else {
+        const ol = B.el('ol', 'av-kf');
+        for (const k of e.killfeed.slice(0, 25)) {
+          const li = B.el('li');
+          const arma = B.el('span', 'arma' + (k.arma === 'knife' || k.arma.includes('knife') || k.arma === 'taser' ? ' esp' : ''), B.nomeArma(k.arma.includes('knife') || k.arma.includes('bayonet') ? 'knife' : k.arma));
+          const tags = B.el('span', 'tags');
+          if (k.hs) tags.append(B.el('i', 'hs', 'HS'));
+          if (k.wallbang) tags.append(B.el('i', null, 'parede'));
+          if (k.smoke) tags.append(B.el('i', null, 'smoke'));
+          if (k.noscope) tags.append(B.el('i', null, 'no-scope'));
+          if (k.cego) tags.append(B.el('i', null, 'cego'));
+          li.append(B.el('span', 'rd', k.round ? 'R' + k.round : ''), nomeLink(k.matador, 'q ' + (k.matador?.lado || 'x')), arma, tags, nomeLink(k.vitima, 'q morto ' + (k.vitima?.lado || 'x')));
+          ol.append(li);
+        }
+        kf.append(ol);
+      }
+      wrap.append(times, kf);
+      return wrap;
+    }
+
+    function semPartida(e) {
+      const d = B.el('div', 'av-sem');
+      const quem = e.servidor.online ? e.servidor.jogadores.filter((j) => !j.bot) : [];
+      const box = B.caixa('No servidor agora', e.servidor.online ? B.plural(quem.length, 'pessoa', 'pessoas') : '');
+      if (!e.servidor.online) box.append(B.vazio('Ninguém jogando', 'Quando alguém der .start no competitivo, o placar, o killfeed e a tabela aparecem aqui na hora.', B.link('resultados.html', 'sub', 'Ver os últimos resultados')));
+      else if (!quem.length) box.append(B.el('p', 'mini-vazio', 'Servidor ligado e vazio. Bora jogar?'));
+      else {
+        const ul = B.el('ul', 'av-online');
+        for (const j of quem) { const li = B.el('li', j.lado || 'x'); li.append(j.id ? B.linkJogador(jogadorSite(j)) : B.el('span', 'pl', j.nome)); ul.append(li); }
+        box.append(ul);
+      }
+      d.append(box);
+      if (e.killfeed.length) d.append(killfeedETimes(e, { times: {}, rounds: [] }));
+      return d;
+    }
+  },
+});

@@ -39,6 +39,8 @@
     APERTADO_ROUNDS: 3, APERTADO_KILLS: 5,   // diferença máxima para "jogo apertado"
     ATROPELO_ROUNDS: 6, ATROPELO_KILLS: 15,  // diferença mínima para "atropelo"
     ULTIMOS_RESULTADOS: 8,
+    // Serviço ao vivo (Cloudflare Worker). No teste local (127.0.0.1) usa o wrangler dev.
+    AOVIVO_URL: /^(127\.0\.0\.1|localhost)$/.test(location.hostname) ? 'http://127.0.0.1:8787' : 'https://bonde-aovivo.elrnunes.workers.dev',
     FORMA_PARTIDAS: 10,
   };
   const PRE = 'pre';                // chave da "semana" das partidas sem data (Pré-temporada)
@@ -525,7 +527,7 @@
    * semFoto: não tenta fotos/<id>.jpg (usado para times sem "capitão").
    */
   /** Mascote do Bonde (o Pateta de quebrada da camisa), em PNG com fundo transparente. */
-  const MASCOTE_IMG = 'assets/mascote.png?v=202611301411';
+  const MASCOTE_IMG = 'assets/mascote.png?v=202611301518';
 
   function avatar(j, tam = 'sm', semFoto = false) {
     const caixa = el('span', 'av av-' + tam);
@@ -813,6 +815,7 @@
     ['estatisticas', 'Estatísticas', 'estatisticas.html'],
     ['mapas', 'Mapas', 'mapas.html'],
     ['premios', 'Prêmios', 'premios.html'],
+    ['aovivo', 'Ao vivo', 'ao-vivo.html'],
   ];
   /* Barra de abas do celular: ícones SVG simples, feitos à mão (traço). */
   const ABAS = [
@@ -823,7 +826,16 @@
     ['premios', 'Prêmios', 'premios.html', ['M8 4h8v5a4 4 0 0 1-8 0z', 'M8 6H5a3 3 0 0 0 3 4', 'M16 6h3a3 3 0 0 1-3 4', 'M12 13v4', 'M8 21h8', 'M10 17h4v4h-4z']],
   ];
   // Logo fixo (texto estático, sem dados): o mascote sobre laranja.
-  const LOGO_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#E8742B"/><image href="assets/mascote.png?v=202611301411" x="3" y="3" width="34" height="38" preserveAspectRatio="xMidYMax meet"/></svg>';
+  const LOGO_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#E8742B"/><image href="assets/mascote.png?v=202611301518" x="3" y="3" width="34" height="38" preserveAspectRatio="xMidYMax meet"/></svg>';
+
+  /** Acende o selo AO VIVO no menu quando tem partida rolando (uma consulta por página). */
+  function marcarAoVivo(nav) {
+    const a = nav.querySelector('.nav-aovivo');
+    if (!a || !CONFIG.AOVIVO_URL) return;
+    fetch(CONFIG.AOVIVO_URL + '/estado', { cache: 'no-store' }).then((r) => r.json()).then((e) => {
+      if (e.partida && e.partida.ativa) { a.classList.add('ligado'); a.setAttribute('title', 'Tem partida rolando agora'); }
+    }).catch(() => {});
+  }
 
   /** "há 12 min", "há 3 h", "em 29/11/2026". */
   function tempoRelativo(t) {
@@ -845,7 +857,8 @@
     const logo = el('span', 'logo'); logo.innerHTML = LOGO_SVG; // texto fixo, sem dados
     brand.append(logo, el('span', 'wm', 'Bonde dos Patetas'));
     const nav = el('nav', 'menu'); nav.setAttribute('aria-label', 'Páginas');
-    for (const [k, txt, href] of MENU) { const a = link(href, null, txt); if (k === menuAtual) a.setAttribute('aria-current', 'page'); nav.append(a); }
+    for (const [k, txt, href] of MENU) { const a = link(href, k === 'aovivo' ? 'nav-aovivo' : null, txt); if (k === menuAtual) a.setAttribute('aria-current', 'page'); nav.append(a); }
+    marcarAoVivo(nav);
     const mapasMob = link('mapas.html', 'mapas-mob', 'Mapas');
     if (menuAtual === 'mapas') mapasMob.setAttribute('aria-current', 'page');
     const upd = el('span', 'upd', 'Atualizado '); upd.append(el('span', 'atualizado', '…'));

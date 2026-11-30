@@ -1,0 +1,212 @@
+// Bonde dos Patetas: serviço "ao vivo".
+//
+// O servidor de CS2 manda eventos para cá:
+//   POST /eventos  ← MatchZy (matchzy_remote_log_url): going_live, round_end, map_result...
+//   POST /bonde    ← plugin BondeKills: cada kill e um "sinal de vida" (mapa e quem está online)
+// Os dois precisam do cabeçalho X-Bonde-Chave com o segredo CHAVE_SERVIDOR.
+//
+// O site lê daqui:
+//   GET /estado    → JSON com o estado atual
+//   GET /ws        → WebSocket: recebe o estado novo a cada mudança
+//
+// SteamIDs nunca saem daqui: cada jogador vira o mesmo código do site
+// ("j" + HMAC-SHA256(BONDE_SALT, steamid)[:8]), que liga ao perfil e à foto.
+
+const MAX_KILLFEED = 40;
+const PARTIDA_INATIVA_MS = 15 * 60 * 1000; // sem eventos por 15 min: a partida é dada como encerrada
+const SERVIDOR_OFFLINE_MS = 2 * 60 * 1000; // sem sinal de vida por 2 min: servidor parado
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url);
+    const cors = corsHeaders(req, env);
+    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+
+    const stub = env.PARTIDA.get(env.PARTIDA.idFromName('bonde'));
+
+    if (req.method === 'POST' && (url.pathname === '/eventos' || url.pathname === '/bonde')) {
+      if (!env.CHAVE_SERVIDOR || req.headers.get('X-Bonde-Chave') !== env.CHAVE_SERVIDOR) {
+        return new Response('chave inválida', { status: 401 });
+      }
+      return stub.fetch(req);
+    }
+    if (req.method === 'GET' && url.pathname === '/ws') {
+      if (req.headers.get('Upgrade') !== 'websocket') return new Response('use WebSocket', { status: 426 });
+      return stub.fetch(req);
+    }
+    if (req.method === 'GET' && url.pathname === '/estado') {
+      const r = await stub.fetch(req);
+      return new Response(r.body, { status: r.status, headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+    }
+    return new Response('Bonde dos Patetas: ao vivo', { status: 404, headers: cors });
+  },
+};
+
+function corsHeaders(req, env) {
+  const origem = req.headers.get('Origin') || '';
+  const ok = (env.ORIGENS || '').split(',').map((s) => s.trim()).includes(origem);
+  return ok ? { 'Access-Control-Allow-Origin': origem, 'Vary': 'Origin' } : {};
+}
+
+function estadoVazio() {
+  return {
+    servidor: { online: false, mapa: null, jogadores: [], visto_em: null },
+    partida: null,       // partida do MatchZy em andamento (ou a última encerrada)
+    killfeed: [],
+    atualizado_em: null,
+  };
+}
+
+export class Partida {
+  constructor(ctx, env) {
+    this.ctx = ctx;
+    this.env = env;
+    this.estado = null;
+    this.cacheIds = new Map();
+    ctx.blockConcurrencyWhile(async () => {
+      this.estado = (await ctx.storage.get('estado')) || estadoVazio();
+    });
+  }
+
+  async fetch(req) {
+    const url = new URL(req.url);
+    if (url.pathname === '/ws') {
+      const [cliente, servidor] = Object.values(new WebSocketPair());
+      this.ctx.acceptWebSocket(servidor);
+      servidor.send(JSON.stringify(this.publico()));
+      return new Response(null, { status: 101, webSocket: cliente });
+    }
+    if (url.pathname === '/estado') return Response.json(this.publico());
+
+    let corpo;
+    try { corpo = await req.json(); } catch { return new Response('JSON inválido', { status: 400 }); }
+    if (url.pathname === '/eventos') await this.eventoMatchZy(corpo);
+    else await this.eventoBonde(corpo);
+    this.estado.atualizado_em = new Date().toISOString();
+    await this.ctx.storage.put('estado', this.estado);
+    this.transmitir();
+    return new Response('ok');
+  }
+
+  // O WebSocket é só de saída; mensagens do navegador são ignoradas.
+  webSocketMessage() {}
+  webSocketClose(ws, code) { try { ws.close(code, 'tchau'); } catch {} }
+
+  transmitir() {
+    const msg = JSON.stringify(this.publico());
+    for (const ws of this.ctx.getWebSockets()) { try { ws.send(msg); } catch {} }
+  }
+
+  /** Estado com "online" e "ativa" recalculados pelo relógio. */
+  publico() {
+    const e = structuredClone(this.estado);
+    const agora = Date.now();
+    e.servidor.online = !!e.servidor.visto_em && agora - Date.parse(e.servidor.visto_em) < SERVIDOR_OFFLINE_MS;
+    if (e.partida && e.partida.ativa && agora - Date.parse(e.partida.ultimo_evento) > PARTIDA_INATIVA_MS) e.partida.ativa = false;
+    e.agora = new Date(agora).toISOString();
+    return e;
+  }
+
+  async codigo(steamid) {
+    if (!steamid || steamid === 'BOT' || steamid === '0') return null;
+    const s = String(steamid);
+    if (this.cacheIds.has(s)) return this.cacheIds.get(s);
+    const chave = await crypto.subtle.importKey('raw', new TextEncoder().encode(this.env.BONDE_SALT || ''), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const mac = new Uint8Array(await crypto.subtle.sign('HMAC', chave, new TextEncoder().encode(s)));
+    const id = 'j' + [...mac.slice(0, 4)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    this.cacheIds.set(s, id);
+    return id;
+  }
+
+  // ---------------------------------------------------------------- MatchZy
+  async eventoMatchZy(ev) {
+    const e = this.estado;
+    const agora = new Date().toISOString();
+    switch (ev.event) {
+      case 'going_live':
+        e.partida = {
+          matchid: ev.matchid, mapa_numero: ev.map_number ?? 0, mapa: e.servidor.mapa,
+          ativa: true, inicio: agora, ultimo_evento: agora, fim: null,
+          round: 0, rounds: [], times: { team1: null, team2: null }, vencedor: null,
+        };
+        e.killfeed = [];
+        break;
+      case 'round_end':
+      case 'map_result': {
+        if (!e.partida || e.partida.matchid !== ev.matchid) {
+          // Começou antes do serviço existir: monta a partida a partir do primeiro round recebido.
+          e.partida = { matchid: ev.matchid, mapa_numero: ev.map_number ?? 0, mapa: e.servidor.mapa, ativa: true,
+            inicio: agora, ultimo_evento: agora, fim: null, round: 0, rounds: [], times: {}, vencedor: null };
+        }
+        const p = e.partida;
+        p.ultimo_evento = agora;
+        p.times = { team1: await this.time(ev.team1), team2: await this.time(ev.team2) };
+        if (ev.event === 'round_end') {
+          p.round = (ev.round_number ?? p.rounds.length) + 1;
+          p.rounds = p.rounds.filter((r) => r.n < p.round);
+          p.rounds.push({ n: p.round, time: ev.winner?.team || null, lado: ev.winner?.side || null, motivo: ev.reason ?? null });
+        } else {
+          p.ativa = false;
+          p.fim = agora;
+          p.vencedor = ev.winner?.team || null;
+        }
+        break;
+      }
+      case 'series_end':
+        if (e.partida) { e.partida.ativa = false; e.partida.fim = e.partida.fim || agora; }
+        break;
+      default:
+        // series_start, side_picked e outros: só marcam atividade
+        if (e.partida) e.partida.ultimo_evento = agora;
+    }
+  }
+
+  async time(t) {
+    if (!t) return null;
+    const jogadores = [];
+    for (const pl of t.players || []) {
+      const s = pl.stats || {};
+      jogadores.push({
+        id: await this.codigo(pl.steamid), nome: pl.name,
+        k: s.kills || 0, d: s.deaths || 0, a: s.assists || 0, dano: s.damage || 0,
+        hs: s.headshot_kills || 0, rounds: s.rounds_played || 0, faca: s.knife_kills || 0,
+        mk: (s['3k'] || 0) + (s['4k'] || 0) + (s['5k'] || 0),
+      });
+    }
+    jogadores.sort((a, b) => b.k - a.k || a.d - b.d);
+    return { nome: (t.name || '').replace(/^team_/, '').replace(/_/g, ' '), placar: t.score ?? 0, lado: t.side || null, jogadores };
+  }
+
+  // ---------------------------------------------------------------- BondeKills
+  async eventoBonde(ev) {
+    const e = this.estado;
+    const agora = new Date().toISOString();
+    if (ev.tipo === 'status') {
+      e.servidor.visto_em = agora;
+      e.servidor.mapa = ev.mapa || null;
+      e.servidor.aquecimento = !!ev.aquecimento;
+      const lista = [];
+      for (const j of ev.jogadores || []) lista.push({ id: await this.codigo(j.steamid), nome: j.nome, lado: lado(j.time), bot: j.steamid === 'BOT' });
+      e.servidor.jogadores = lista;
+      if (e.partida && e.partida.ativa && !e.partida.mapa) e.partida.mapa = e.servidor.mapa;
+      return;
+    }
+    if (ev.tipo === 'kill') {
+      e.servidor.visto_em = agora;
+      if (ev.mapa) e.servidor.mapa = ev.mapa;
+      const quem = async (p) => (p ? { id: await this.codigo(p.steamid), nome: p.nome, lado: lado(p.time) } : null);
+      e.killfeed.unshift({
+        t: ev.t || agora, round: ev.round ?? null,
+        matador: await quem(ev.matador), vitima: await quem(ev.vitima), assist: await quem(ev.assist),
+        arma: (ev.arma || '').toLowerCase(), hs: !!ev.hs, wallbang: !!ev.wallbang, noscope: !!ev.noscope,
+        smoke: !!ev.smoke, cego: !!ev.cego,
+      });
+      e.killfeed.length = Math.min(e.killfeed.length, MAX_KILLFEED);
+      if (e.partida && e.partida.ativa) e.partida.ultimo_evento = agora;
+    }
+  }
+}
+
+function lado(teamNum) {
+  return teamNum === 3 || teamNum === 'ct' ? 'ct' : teamNum === 2 || teamNum === 't' ? 't' : null;
+}
