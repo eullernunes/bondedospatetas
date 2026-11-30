@@ -4,19 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bonde dos Patetas · Estatísticas CS2</title>
-<meta name="description" content="O portal de estatísticas de CS2 do Bonde dos Patetas: ranking, Rating Pateta, prêmios e resultados das partidas.">
+<meta name="description" content="O portal de estatísticas de CS2 do Bonde dos Patetas: prêmios da semana, Hall da Fama, ranking, Rating Pateta e resultados das partidas.">
 <meta name="theme-color" content="#0c0a10">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
 <style>
-/* Portal escuro e denso: barra de topo, ticker, coluna principal + lateral, tabelas zebradas */
+/* Portal escuro e denso: barra de topo, ticker, filtro de período, coluna principal + lateral, tabelas zebradas */
 :root {
   color-scheme: dark;
-  --top: #0c0a10; --bg: #141118; --surface: #1d1a23; --surface-2: #24202c; --head: #2b2634;
+  --top: #0c0a10; --bg: #141118; --surface: #1d1a23; --surface-2: #24202c; --head: #2b2634; --hover: #2e2938;
   --line: #332d3e; --fg: #eeeaf3; --muted: #a39cb0; --dim: #7a7388;
   --accent: #ffc53d; --accent-ink: #1a1405; --beak: #ff7a1f; --accent-soft: #3a2f14;
-  --good: #5fd68f; --bad: #ff6f6f; --mid: #d7d1e0;
+  --good: #5fd68f; --bad: #ff6f6f; --mid: #d7d1e0; --bad-soft: #3a1c1f; --bad-line: #5c2a2e; --gold-line: #5a4818;
   --display: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
   --body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
@@ -25,6 +25,7 @@ html { scroll-behavior: smooth; scroll-padding-top: 64px; }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 var(--body); overflow-x: hidden; }
 a { color: var(--accent); }
 h1, h2, h3 { font-family: var(--display); margin: 0; font-weight: 700; letter-spacing: .01em; }
+[hidden] { display: none !important; }
 
 /* Barra de topo */
 .topbar { position: sticky; top: 0; z-index: 10; background: var(--top); border-bottom: 2px solid var(--accent); }
@@ -36,9 +37,9 @@ h1, h2, h3 { font-family: var(--display); margin: 0; font-weight: 700; letter-sp
 .brand .wm small { display: block; font-family: var(--body); font-size: 10px; font-weight: 500; letter-spacing: .04em; text-transform: none; color: var(--muted); margin-top: 3px; }
 nav.menu { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
 nav.menu::-webkit-scrollbar { display: none; }
-nav.menu a { color: var(--mid); text-decoration: none; font-family: var(--display); font-weight: 700; font-size: 16px; text-transform: uppercase; letter-spacing: .04em; padding: 16px 12px; white-space: nowrap; border-bottom: 3px solid transparent; }
+nav.menu a { color: var(--mid); text-decoration: none; font-family: var(--display); font-weight: 700; font-size: 16px; text-transform: uppercase; letter-spacing: .04em; padding: 16px 10px; white-space: nowrap; border-bottom: 3px solid transparent; }
 nav.menu a:hover { color: var(--accent); border-bottom-color: var(--accent); }
-a:focus-visible, summary:focus-visible, th button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+a:focus-visible, summary:focus-visible, button:focus-visible, .track:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
 .topbar .upd { margin-left: auto; color: var(--dim); font-size: 12px; white-space: nowrap; }
 
 /* Ticker */
@@ -46,6 +47,7 @@ a:focus-visible, summary:focus-visible, th button:focus-visible { outline: 2px s
 .ticker .tag { flex: none; background: var(--beak); color: #1b0d02; font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: .06em; font-size: 15px; padding: 7px 12px; display: flex; align-items: center; }
 .ticker .track { flex: 1; overflow: hidden; min-width: 0; }
 .ticker .run { display: flex; width: max-content; animation: corre 90s linear infinite; }
+.ticker .run.parado { animation: none; }
 .ticker:hover .run, .ticker:focus-within .run { animation-play-state: paused; }
 .ticker ul { list-style: none; margin: 0; padding: 0; display: flex; }
 .ticker li { padding: 8px 22px; white-space: nowrap; color: var(--mid); font-size: 13px; position: relative; }
@@ -57,18 +59,41 @@ a:focus-visible, summary:focus-visible, th button:focus-visible { outline: 2px s
   .ticker .run { animation: none; width: auto; }
   .ticker .track { overflow-x: auto; }
   .ticker ul[aria-hidden] { display: none; }
+  .spin { animation: none !important; }
 }
+
+/* Filtro de período */
+.filtro { background: var(--top); border-bottom: 1px solid var(--line); }
+.filtro .in { max-width: 1240px; margin: 0 auto; padding: 8px 16px; display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; }
+.filtro .rot { font-family: var(--display); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-size: 14px; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.seg button { font: 600 13px/1 var(--body); color: var(--mid); background: var(--surface); border: 0; border-left: 1px solid var(--line); padding: 8px 12px; cursor: pointer; white-space: nowrap; }
+.seg button:first-child { border-left: 0; }
+.seg button:hover { color: var(--fg); background: var(--hover); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.filtro .desc { color: var(--dim); font-size: 12px; }
+
+/* Estado de carregamento / erro */
+.estado { max-width: 640px; margin: 48px auto; padding: 24px 16px; text-align: center; color: var(--muted); display: grid; gap: 12px; justify-items: center; }
+.estado b { color: var(--fg); font-family: var(--display); font-size: 24px; text-transform: uppercase; letter-spacing: .03em; }
+.estado.erro b { color: var(--bad); }
+.estado code { font-size: 12px; color: var(--dim); }
+.spin { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--accent); animation: gira 0.9s linear infinite; }
+@keyframes gira { to { transform: rotate(360deg); } }
 
 /* Grade da página */
 .wrap { max-width: 1240px; margin: 0 auto; padding: 20px 16px 48px; display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 20px; align-items: start; }
 .main, .side { display: grid; gap: 20px; min-width: 0; }
 .full { grid-column: 1 / -1; }
 .box { background: var(--surface); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; min-width: 0; }
-.box-h { background: var(--head); padding: 9px 14px; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+.box-h { background: var(--head); padding: 9px 14px; display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
 .box-h h2 { font-size: 19px; text-transform: uppercase; letter-spacing: .04em; }
 .box-h h2::before { content: ""; display: inline-block; width: 4px; height: .8em; background: var(--accent); margin-right: 8px; vertical-align: -1px; }
 .box-h .sub { color: var(--muted); font-size: 12px; }
 .note { color: var(--muted); font-size: 12px; margin: 0; padding: 8px 14px; border-top: 1px solid var(--line); }
+.vazio { padding: 22px 16px; color: var(--muted); text-align: center; display: grid; gap: 4px; }
+.vazio b { color: var(--fg); font-family: var(--display); font-size: 22px; text-transform: uppercase; letter-spacing: .03em; }
+.mini-vazio { display: block !important; color: var(--muted); padding: 10px 14px; }
 
 /* Avatar com iniciais */
 .av { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 3px; font-family: var(--display); font-weight: 800; font-size: 13px; letter-spacing: .02em; flex: none; color: #120f16; }
@@ -76,12 +101,24 @@ a:focus-visible, summary:focus-visible, th button:focus-visible { outline: 2px s
 .av.c0 { background: #ffc53d; } .av.c1 { background: #ff8f4d; } .av.c2 { background: #6fd3c3; } .av.c3 { background: #a991ff; }
 .av.c4 { background: #ff7fa8; } .av.c5 { background: #8fd16a; } .av.c6 { background: #6fb2ff; } .av.c7 { background: #e0c9a0; }
 .pl { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.pl > span:last-child { min-width: 0; }
 .pl .nm { display: block; max-width: 9.5rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pl .ap { display: block; color: var(--dim); font-size: 11px; font-weight: 500; white-space: nowrap; }
 
+/* Prêmios da semana */
+.wk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1px; background: var(--line); }
+.wk { background: var(--surface); padding: 12px 14px; display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 10px; align-content: start; }
+.wk.pato { background: linear-gradient(135deg, var(--accent-soft), var(--surface) 70%); }
+.wk .pn { font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); font-size: 15px; line-height: 1.1; margin-bottom: 4px; }
+.wk .pn.ruim { color: var(--bad); }
+.wk .who { font-weight: 700; font-size: 16px; overflow-wrap: anywhere; }
+.wk .val { color: var(--mid); font-size: 12px; font-variant-numeric: tabular-nums; margin-top: 2px; }
+.wk .jk { grid-column: 2; color: var(--muted); font-size: 12px; margin: 0; }
+.regra { color: var(--muted); font-size: 12px; margin: 0; padding: 8px 14px; border-top: 1px solid var(--line); }
+
 /* Destaque + top 5 */
 .hero { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
-.star { padding: 16px; display: grid; gap: 14px; border-right: 1px solid var(--line); background: linear-gradient(135deg, var(--accent-soft), var(--surface) 60%); }
+.star { padding: 16px; display: grid; gap: 14px; border-right: 1px solid var(--line); background: linear-gradient(135deg, var(--accent-soft), var(--surface) 60%); align-content: start; }
 .star .top { display: flex; gap: 16px; align-items: center; min-width: 0; }
 .star .kicker { color: var(--accent); font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: .08em; font-size: 14px; }
 .star h3 { font-size: 40px; line-height: 1; overflow-wrap: anywhere; }
@@ -110,7 +147,7 @@ th, td { padding: 6px 6px; text-align: right; white-space: nowrap; }
 th { background: var(--head); color: var(--muted); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; border-bottom: 1px solid var(--line); }
 tbody tr td { background: var(--surface); }
 tbody tr:nth-child(even) td { background: var(--surface-2); }
-tbody tr:hover td { background: #2e2938; }
+tbody tr:hover td { background: var(--hover); }
 th.l, td.l { text-align: left; }
 th button { all: unset; cursor: pointer; }
 th button:hover, th[aria-sort] button { color: var(--accent); }
@@ -119,31 +156,34 @@ th[aria-sort="ascending"] button::after { content: " ▲"; font-size: 9px; }
 td.pos { color: var(--dim); font-weight: 600; width: 2rem; }
 .stk { position: sticky; left: 0; z-index: 1; }
 th.stk { z-index: 2; }
-td.stk { max-width: 13rem; box-shadow: 1px 0 0 var(--line); }
+td.stk { box-shadow: 1px 0 0 var(--line); }
 tr.poucas td { color: var(--muted); }
-tr.poucas td .nm::after { content: " *"; color: var(--dim); }
-td.rt { font-weight: 700; color: var(--fg); }
+tr.poucas td.pos::after { content: "*"; color: var(--dim); }
+tr.corte td { border-top: 1px dashed var(--dim); }
 .good { color: var(--good) !important; } .bad { color: var(--bad) !important; }
 .chip { display: inline-block; min-width: 3.1em; text-align: center; padding: 1px 6px; border-radius: 3px; font-weight: 700; color: #120f16; }
 .chip.hi { background: var(--good); } .chip.md { background: #d9d2e4; } .chip.lo { background: var(--bad); }
 
 /* Resultados */
 .res { display: grid; grid-template-columns: minmax(0, 1fr); }
-details.match { min-width: 0; }
-details.match { border-top: 1px solid var(--line); }
+details.match { min-width: 0; border-top: 1px solid var(--line); }
 details.match:first-child { border-top: 0; }
 details.match:nth-child(even) > summary { background: var(--surface-2); }
-details.match > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 4.6rem minmax(0, 1fr) 6.4rem minmax(0, 1fr) 1.4rem; gap: 10px; align-items: center; padding: 10px 14px; }
+details.match > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: 7.4rem minmax(0, 1fr) 6.4rem minmax(0, 1fr) 1.4rem; gap: 10px; align-items: center; padding: 10px 14px; }
 details.match > summary::-webkit-details-marker { display: none; }
-details.match > summary:hover { background: #2a2533; }
-.mid { color: var(--dim); font-family: var(--display); font-weight: 700; font-size: 15px; text-transform: uppercase; white-space: nowrap; }
+details.match > summary:hover { background: var(--hover); }
+.mid { display: grid; line-height: 1.25; min-width: 0; }
+.mid .num { color: var(--dim); font-family: var(--display); font-weight: 700; font-size: 15px; text-transform: uppercase; white-space: nowrap; }
+.mid .meta { color: var(--mid); font-size: 12px; }
+.mid .meta.sem { color: var(--dim); font-size: 11px; font-style: italic; }
 .tm { display: flex; align-items: center; gap: 8px; min-width: 0; font-weight: 600; }
 .tm.a { justify-content: flex-end; text-align: right; }
-.tm span.t { overflow-wrap: anywhere; }
+.tm span.t { overflow-wrap: anywhere; min-width: 0; }
 .tm.perde span.t { color: var(--muted); font-weight: 500; }
 .sc { display: flex; justify-content: center; gap: 4px; font-family: var(--display); font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .sc span { min-width: 2.4rem; text-align: center; padding: 0 4px; border-radius: 3px; background: var(--head); color: var(--bad); }
 .sc span.w { color: var(--good); }
+.sc span.e { color: var(--mid); }
 .sc span.x { min-width: 0; background: none; color: var(--dim); padding: 0; }
 .chev { color: var(--dim); text-align: right; transition: transform .2s; }
 details[open] .chev { transform: rotate(90deg); }
@@ -161,10 +201,11 @@ tr.thead-team td { background: var(--bg) !important; font-family: var(--display)
 .awards li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line); }
 .awards li:first-child { border-top: 0; }
 .awards li:nth-child(even) { background: var(--surface-2); }
-.medal { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 16px; font-weight: 700; background: var(--accent-soft); color: var(--accent); border: 1px solid #5a4818; }
-.medal.ruim { background: #3a1c1f; color: var(--bad); border-color: #5c2a2e; }
+.medal { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 16px; font-weight: 700; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--gold-line); }
+.medal.ruim { background: var(--bad-soft); color: var(--bad); border-color: var(--bad-line); }
+.medal.sm { width: 24px; height: 24px; font-size: 12px; }
 .awards .pn { font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--accent); font-size: 14px; line-height: 1.1; }
-.awards .ruim + div .pn, .awards .pn.ruim { color: var(--bad); }
+.awards .pn.ruim { color: var(--bad); }
 .awards .who { font-weight: 700; font-size: 15px; overflow-wrap: anywhere; }
 .awards .who small { color: var(--muted); font-weight: 500; font-size: 12px; }
 .awards .jk { color: var(--muted); font-size: 12px; margin: 2px 0 0; }
@@ -177,6 +218,32 @@ tr.thead-team td { background: var(--bg) !important; font-family: var(--display)
 .bar .fill.pos { background: var(--accent); }
 .bar .one { position: absolute; top: -3px; bottom: -3px; border-left: 1px dashed var(--mid); }
 .bar .v { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+/* Hall da Fama */
+.hall { display: grid; grid-template-columns: 330px minmax(0, 1fr); }
+.trof { border-right: 1px solid var(--line); }
+.trof .ttl { padding: 10px 14px 6px; font-family: var(--display); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-size: 14px; }
+.trof ol { list-style: none; margin: 0; padding: 0; }
+.trof li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; padding: 8px 14px; }
+.trof li:nth-child(odd) { background: var(--surface-2); }
+.trof .ps { font-family: var(--display); font-weight: 800; font-size: 18px; color: var(--dim); }
+.trof li:first-child .ps { color: var(--accent); }
+.trof .tot { font-family: var(--display); font-weight: 800; font-size: 20px; color: var(--accent); white-space: nowrap; }
+.trof .tot small { font-family: var(--body); font-size: 11px; color: var(--muted); font-weight: 500; }
+.trof .det { grid-column: 2 / -1; display: flex; flex-wrap: wrap; gap: 4px; }
+.tag-p { font-size: 11px; padding: 1px 6px; border-radius: 3px; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--gold-line); white-space: nowrap; }
+.tag-p.ruim { background: var(--bad-soft); color: var(--bad); border-color: var(--bad-line); }
+.semanas { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 1px; background: var(--line); align-content: start; }
+.semana { background: var(--surface); }
+.semana .sem-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; background: var(--head); padding: 8px 14px; font-family: var(--display); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; font-size: 15px; }
+.semana .sem-h small { font-family: var(--body); font-size: 11px; text-transform: none; letter-spacing: 0; color: var(--muted); font-weight: 500; white-space: nowrap; }
+.semana ul { list-style: none; margin: 0; padding: 4px 0; }
+.semana li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 0 8px; padding: 4px 14px; align-items: center; }
+.semana li .pn { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
+.semana li .pn.ruim { color: var(--bad); }
+.semana li .w { font-weight: 600; overflow-wrap: anywhere; }
+.semana li .w small { color: var(--dim); font-weight: 500; }
+.semana .sem-p { padding: 12px 14px; color: var(--muted); font-size: 12px; margin: 0; }
 
 /* Glossário */
 .gl { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
@@ -196,11 +263,13 @@ footer .sl { color: var(--accent); font-family: var(--display); font-weight: 700
   .wrap { grid-template-columns: minmax(0, 1fr); }
   .side { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: start; }
   .topbar .upd { display: none; }
+  .hall { grid-template-columns: minmax(0, 1fr); }
+  .trof { border-right: 0; border-bottom: 1px solid var(--line); }
 }
 @media (max-width: 720px) {
   .topbar .in { flex-wrap: wrap; gap: 0; padding-top: 8px; }
   nav.menu { width: calc(100% + 32px); margin: 4px -16px 0; padding: 0 6px; border-top: 1px solid var(--line); }
-  nav.menu a { padding: 10px 10px; font-size: 15px; }
+  nav.menu a { padding: 10px 9px; font-size: 15px; }
   .hero, .gl { grid-template-columns: minmax(0, 1fr); }
   .star, .formula { border-right: 0; border-bottom: 1px solid var(--line); }
   .side { grid-template-columns: minmax(0, 1fr); }
@@ -208,11 +277,15 @@ footer .sl { color: var(--accent); font-family: var(--display); font-weight: 700
 @media (max-width: 520px) {
   .wrap { padding-top: 14px; gap: 14px; }
   .main, .side { gap: 14px; }
+  .filtro .in { gap: 6px 10px; }
+  .seg { width: 100%; }
+  .seg button { flex: 1; padding: 8px 4px; font-size: 12px; }
   .star h3 { font-size: 32px; }
   .av.lg { width: 72px; height: 72px; font-size: 32px; }
   .star .stats b { font-size: 21px; }
   details.match > summary { grid-template-columns: minmax(0, 1fr) 5.6rem minmax(0, 1fr); gap: 6px 8px; padding: 9px 12px; }
-  .mid { grid-column: 1 / -1; font-size: 13px; }
+  .mid { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline; }
+  .mid .num { font-size: 13px; }
   .chev { display: none; }
   .tm .av { display: none; }
   .sc { font-size: 19px; }
@@ -220,13 +293,20 @@ footer .sl { color: var(--accent); font-family: var(--display); font-weight: 700
   dl { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   dd { margin-bottom: 6px; }
   .pl .nm { max-width: 7.5rem; }
+  .semanas { grid-template-columns: minmax(0, 1fr); }
+  .wk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .wk { grid-template-columns: minmax(0, 1fr); padding: 10px 12px; }
+  .wk .medal { display: none; }
+  .wk .jk { grid-column: 1; }
+  .wk .who { font-size: 14px; }
+  .wk .pl .av { display: none; }
 }
 </style>
 </head>
 <body>
 <header class="topbar">
   <div class="in">
-    <a class="brand" href="#inicio" aria-label="Bonde dos Patetas, início">
+    <a class="brand" href="#semana" aria-label="Bonde dos Patetas, início">
       <svg viewBox="0 0 40 40" aria-hidden="true">
         <rect x="1" y="1" width="38" height="38" rx="7" fill="#1d1a23" stroke="#ffc53d" stroke-width="2"/>
         <path d="M9 30c0-5 3-8 7-9-3-2-4-5-3-8 1-4 5-6 9-5 4 1 6 5 5 9l7 2c1 0 1 1 0 2l-6 3c0 4-3 7-8 7H9z" fill="#ffc53d"/>
@@ -238,25 +318,50 @@ footer .sl { color: var(--accent); font-family: var(--display); font-weight: 700
       <span class="wm">Bonde dos <b>Patetas</b><small>Estatísticas sérias de gente nada séria</small></span>
     </a>
     <nav class="menu" aria-label="Seções">
+      <a href="#semana">Semana</a>
       <a href="#inicio">Destaque</a>
       <a href="#ranking">Ranking</a>
       <a href="#partidas">Resultados</a>
-      <a href="#premios">Prêmios</a>
+      <a href="#hall">Hall da Fama</a>
       <a href="#glossario">Glossário</a>
     </nav>
-    <span class="upd">Atualizado em <span class="atualizado"></span></span>
+    <span class="upd">Atualizado em <span class="atualizado">…</span></span>
   </div>
 </header>
 
 <div class="ticker" role="region" aria-label="Plantão do Bonde: manchetes geradas a partir dos números">
   <span class="tag">Plantão</span>
-  <div class="track" tabindex="0"><div class="run" id="ticker"></div></div>
+  <div class="track" tabindex="0"><div class="run parado" id="ticker"><ul><li>Carregando as fofocas do servidor…</li></ul></div></div>
 </div>
 
-<div class="wrap">
+<div class="filtro" id="filtro" hidden>
+  <div class="in">
+    <span class="rot" id="rot-periodo">Período</span>
+    <div class="seg" role="group" aria-labelledby="rot-periodo">
+      <button type="button" data-p="todos" aria-pressed="true">Todos os tempos</button>
+      <button type="button" data-p="semana" aria-pressed="false">Esta semana</button>
+      <button type="button" data-p="passada" aria-pressed="false">Semana passada</button>
+    </div>
+    <span class="desc" id="periodo-desc" aria-live="polite"></span>
+  </div>
+</div>
+
+<div class="estado" id="estado" role="status">
+  <span class="spin" aria-hidden="true"></span>
+  <b>Carregando os números do Bonde…</b>
+  <span>Contando kills, mortes e desculpas.</span>
+</div>
+
+<div class="wrap" id="conteudo" hidden>
+  <section class="box full" id="semana" aria-labelledby="h-semana">
+    <div class="box-h"><h2 id="h-semana">Prêmios da Semana</h2><span class="sub" id="semana-sub"></span></div>
+    <div id="semana-corpo"></div>
+    <p class="regra" id="semana-regra"></p>
+  </section>
+
   <main class="main">
     <section class="box" id="inicio" aria-labelledby="h-destaque">
-      <div class="box-h"><h2 id="h-destaque">Jogador em destaque</h2><span class="sub">Pelo Rating Pateta, entre quem jogou 3 partidas ou mais</span></div>
+      <div class="box-h"><h2 id="h-destaque">Jogador em destaque</h2><span class="sub" id="destaque-sub"></span></div>
       <div class="hero">
         <div class="star" id="star"></div>
         <div class="top5"><div class="ttl">Top 5 · Rating Pateta</div><ol id="top5"></ol></div>
@@ -264,7 +369,7 @@ footer .sl { color: var(--accent); font-family: var(--display); font-weight: 700
     </section>
 
     <section class="box" id="ranking" aria-labelledby="h-ranking">
-      <div class="box-h"><h2 id="h-ranking">Ranking geral</h2><span class="sub">Clique no cabeçalho para ordenar</span></div>
+      <div class="box-h"><h2 id="h-ranking">Ranking</h2><span class="sub">Clique no cabeçalho para ordenar</span></div>
       <div class="tw">
         <table id="tab-ranking">
           <thead><tr>
@@ -283,29 +388,29 @@ footer .sl { color: var(--accent); font-family: var(--display); font-weight: 700
             <th><button data-k="multikills">3k+</button></th>
             <th><button data-k="flash" title="Inimigos cegados">Flash</button></th>
             <th><button data-k="precisao">Precisão %</button></th>
-            <th aria-sort="descending"><button data-k="rating">Rating</button></th>
+            <th><button data-k="rating">Rating</button></th>
           </tr></thead>
           <tbody></tbody>
         </table>
       </div>
-      <p class="note">* Jogou menos de 3 partidas: aparece na tabela, mas não concorre a destaque nem aos prêmios de média. Quem ficou só de espectador não entra na conta.</p>
+      <p class="note" id="ranking-nota"></p>
     </section>
 
     <section class="box" id="partidas" aria-labelledby="h-partidas">
       <div class="box-h"><h2 id="h-partidas">Resultados</h2><span class="sub">Clique numa partida para ver o placar</span></div>
       <div class="res" id="matches"></div>
-      <p class="note">O placar é a soma das kills de cada time: o MatchZy não exporta mapa, rounds nem data no CSV, então ninguém aqui vai inventar.</p>
+      <p class="note">Placar em rounds quando o servidor registra. Quando não registra, o número é a soma das kills de cada time, e ninguém aqui vai inventar mapa nem data.</p>
     </section>
   </main>
 
   <aside class="side">
     <section class="box" aria-labelledby="h-nums">
-      <div class="box-h"><h2 id="h-nums">Números do servidor</h2></div>
+      <div class="box-h"><h2 id="h-nums">Números do período</h2></div>
       <div class="nums" id="nums"></div>
     </section>
 
     <section class="box" id="premios" aria-labelledby="h-premios">
-      <div class="box-h"><h2 id="h-premios">Prêmios do Bonde</h2><span class="sub">Troféus de papelão</span></div>
+      <div class="box-h"><h2 id="h-premios">Prêmios do período</h2><span class="sub">Troféus de papelão</span></div>
       <ul class="awards" id="awards"></ul>
     </section>
 
@@ -315,6 +420,15 @@ footer .sl { color: var(--accent); font-family: var(--display); font-weight: 700
       <p class="note">A linha tracejada marca 1,00: à direita dela, matou mais do que morreu. Entre parênteses, partidas jogadas.</p>
     </section>
   </aside>
+
+  <section class="box full" id="hall" aria-labelledby="h-hall">
+    <div class="box-h"><h2 id="h-hall">Hall da Fama</h2><span class="sub">Semanas encerradas, da mais recente para a mais antiga</span></div>
+    <div class="hall">
+      <div class="trof"><div class="ttl">Quem mais levou troféu</div><ol id="trofeus"></ol></div>
+      <div class="semanas" id="semanas"></div>
+    </div>
+    <p class="note">Partidas sem data registrada ficam na Pré-temporada, que conta como uma semana à parte.</p>
+  </section>
 
   <section class="box full" id="glossario" aria-labelledby="h-gl">
     <div class="box-h"><h2 id="h-gl">Glossário</h2><span class="sub">Pra ninguém dizer que a conta foi roubada</span></div>
@@ -326,7 +440,9 @@ footer .sl { color: var(--accent); font-family: var(--display); font-weight: 700
         <p class="aviso">Fórmula inventada pelo Bonde numa noite de pouca inspiração. Não é nenhum rating oficial, não vale nada fora deste site e muito menos dentro dele.</p>
       </div>
       <dl>
-        <dt>K / M / A</dt><dd>Kills, mortes e assistências somadas em todas as partidas.</dd>
+        <dt>Partida</dt><dd>Cada mapa jogado conta como uma partida.</dd>
+        <dt>Semana</dt><dd>De segunda 00:00 a domingo 23:59, no horário de Brasília, pela hora de início da partida.</dd>
+        <dt>K / M / A</dt><dd>Kills, mortes e assistências somadas.</dd>
         <dt>+/-</dt><dd>Kills menos mortes.</dd>
         <dt>K/D</dt><dd>Kills divididas por mortes.</dd>
         <dt>Dano/P</dt><dd>Dano total causado dividido pelo número de partidas.</dd>
@@ -336,7 +452,7 @@ footer .sl { color: var(--accent); font-family: var(--display); font-weight: 700
         <dt>3k+</dt><dd>Rounds em que o jogador fez 3, 4 ou 5 kills.</dd>
         <dt>Flash</dt><dd>Inimigos cegados com flashbang.</dd>
         <dt>Precisão %</dt><dd>Tiros que acertaram alguém, divididos pelos tiros disparados.</dd>
-        <dt>Apelido</dt><dd>Gerado sozinho pelo perfil de jogo (HS, entry, flash, assistências, K/D, precisão). Reclamações com o algoritmo.</dd>
+        <dt>Apelido</dt><dd>Gerado sozinho pelo perfil de jogo de todos os tempos (HS, entry, flash, assistências, K/D, precisão). Reclamações com o algoritmo.</dd>
       </dl>
     </div>
   </section>
@@ -345,53 +461,122 @@ footer .sl { color: var(--accent); font-family: var(--display); font-weight: 700
 <footer>
   <div class="in">
     <span class="sl">Nenhum pato foi ferido na produção deste site. Só o K/D.</span>
-    <span>Bonde dos Patetas · Servidor de CS2 · Dados do MatchZy · Atualizado em <span class="atualizado"></span>.</span>
+    <span>Bonde dos Patetas · Servidor de CS2 · Dados do MatchZy<span id="fonte"></span> · Atualizado em <span class="atualizado">…</span>.</span>
     <span>Site de zoeira entre amigos, sem ligação com nenhum portal, campeonato ou empresa.</span>
   </div>
 </footer>
 
 <script>
-const DATA = [{"matchid": "2", "team": "team_Chora_não_Vagabunda", "name": "Chora não Vagabunda", "kills": "14", "deaths": "16", "assists": "7", "damage": "1570", "head_shot_kills": "4", "entry_wins": "2", "v1_wins": "0", "enemy3ks": "2", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "0", "shots_fired_total": "165", "shots_on_target_total": "41", "id": "p1"}, {"matchid": "2", "team": "team_Chora_não_Vagabunda", "name": "RARE", "kills": "14", "deaths": "14", "assists": "3", "damage": "1212", "head_shot_kills": "11", "entry_wins": "0", "v1_wins": "0", "enemy3ks": "0", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "7", "shots_fired_total": "266", "shots_on_target_total": "35", "id": "p2"}, {"matchid": "2", "team": "team_Chora_não_Vagabunda", "name": "Ojuara", "kills": "14", "deaths": "17", "assists": "3", "damage": "1446", "head_shot_kills": "8", "entry_wins": "2", "v1_wins": "0", "enemy3ks": "1", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "5", "shots_fired_total": "250", "shots_on_target_total": "44", "id": "p3"}, {"matchid": "2", "team": "team_Chora_não_Vagabunda", "name": "BRIG", "kills": "13", "deaths": "15", "assists": "2", "damage": "1432", "head_shot_kills": "4", "entry_wins": "1", "v1_wins": "1", "enemy3ks": "0", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "3", "shots_fired_total": "225", "shots_on_target_total": "53", "id": "p4"}, {"matchid": "2", "team": "team_Chora_não_Vagabunda", "name": "hent_y", "kills": "4", "deaths": "16", "assists": "2", "damage": "703", "head_shot_kills": "3", "entry_wins": "1", "v1_wins": "0", "enemy3ks": "0", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "0", "shots_fired_total": "88", "shots_on_target_total": "19", "id": "p5"}, {"matchid": "2", "team": "team_LebronhaGames09_SKINS", "name": "kalango", "kills": "29", "deaths": "10", "assists": "2", "damage": "2326", "head_shot_kills": "16", "entry_wins": "2", "v1_wins": "0", "enemy3ks": "3", "enemy4ks": "1", "enemy5ks": "1", "enemies_flashed": "9", "shots_fired_total": "367", "shots_on_target_total": "58", "id": "p6"}, {"matchid": "2", "team": "team_LebronhaGames09_SKINS", "name": "Ovni Studio", "kills": "16", "deaths": "14", "assists": "5", "damage": "1643", "head_shot_kills": "3", "entry_wins": "3", "v1_wins": "0", "enemy3ks": "1", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "0", "shots_fired_total": "256", "shots_on_target_total": "58", "id": "p7"}, {"matchid": "2", "team": "team_LebronhaGames09_SKINS", "name": "Lucazt", "kills": "12", "deaths": "13", "assists": "9", "damage": "1525", "head_shot_kills": "2", "entry_wins": "4", "v1_wins": "0", "enemy3ks": "1", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "2", "shots_fired_total": "223", "shots_on_target_total": "32", "id": "p8"}, {"matchid": "2", "team": "team_LebronhaGames09_SKINS", "name": "Jacaré", "kills": "11", "deaths": "11", "assists": "5", "damage": "1473", "head_shot_kills": "7", "entry_wins": "2", "v1_wins": "0", "enemy3ks": "0", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "3", "shots_fired_total": "307", "shots_on_target_total": "46", "id": "p9"}, {"matchid": "2", "team": "team_LebronhaGames09_SKINS", "name": "LebronhaGames09 SKINS", "kills": "9", "deaths": "12", "assists": "3", "damage": "1002", "head_shot_kills": "3", "entry_wins": "1", "v1_wins": "0", "enemy3ks": "0", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "3", "shots_fired_total": "142", "shots_on_target_total": "26", "id": "p10"}, {"matchid": "3", "team": "team_Chora_não_Vagabunda", "name": "Chora não Vagabunda", "kills": "19", "deaths": "12", "assists": "3", "damage": "1675", "head_shot_kills": "7", "entry_wins": "1", "v1_wins": "0", "enemy3ks": "0", "enemy4ks": "1", "enemy5ks": "0", "enemies_flashed": "0", "shots_fired_total": "231", "shots_on_target_total": "47", "id": "p1"}, {"matchid": "3", "team": "team_Chora_não_Vagabunda", "name": "BRIG", "kills": "19", "deaths": "11", "assists": "5", "damage": "2020", "head_shot_kills": "7", "entry_wins": "3", "v1_wins": "0", "enemy3ks": "1", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "6", "shots_fired_total": "297", "shots_on_target_total": "61", "id": "p4"}, {"matchid": "3", "team": "team_Chora_não_Vagabunda", "name": "RARE", "kills": "18", "deaths": "15", "assists": "8", "damage": "1646", "head_shot_kills": "8", "entry_wins": "4", "v1_wins": "0", "enemy3ks": "2", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "9", "shots_fired_total": "262", "shots_on_target_total": "44", "id": "p2"}, {"matchid": "3", "team": "team_Chora_não_Vagabunda", "name": "DraKinnS", "kills": "17", "deaths": "12", "assists": "8", "damage": "2294", "head_shot_kills": "4", "entry_wins": "3", "v1_wins": "1", "enemy3ks": "0", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "2", "shots_fired_total": "386", "shots_on_target_total": "84", "id": "p11"}, {"matchid": "3", "team": "team_Chora_não_Vagabunda", "name": "Ojuara", "kills": "12", "deaths": "14", "assists": "6", "damage": "1295", "head_shot_kills": "4", "entry_wins": "2", "v1_wins": "0", "enemy3ks": "0", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "4", "shots_fired_total": "147", "shots_on_target_total": "31", "id": "p3"}, {"matchid": "3", "team": "team_Jacaré", "name": "Jacaré", "kills": "16", "deaths": "15", "assists": "3", "damage": "1860", "head_shot_kills": "9", "entry_wins": "1", "v1_wins": "1", "enemy3ks": "1", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "2", "shots_fired_total": "306", "shots_on_target_total": "54", "id": "p9"}, {"matchid": "3", "team": "team_Jacaré", "name": "kalango", "kills": "15", "deaths": "16", "assists": "8", "damage": "1769", "head_shot_kills": "12", "entry_wins": "2", "v1_wins": "1", "enemy3ks": "1", "enemy4ks": "1", "enemy5ks": "0", "enemies_flashed": "4", "shots_fired_total": "313", "shots_on_target_total": "41", "id": "p6"}, {"matchid": "3", "team": "team_Jacaré", "name": "Ovni Studio", "kills": "15", "deaths": "18", "assists": "1", "damage": "1279", "head_shot_kills": "3", "entry_wins": "1", "v1_wins": "0", "enemy3ks": "1", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "0", "shots_fired_total": "235", "shots_on_target_total": "41", "id": "p7"}, {"matchid": "3", "team": "team_Jacaré", "name": "S0olto", "kills": "13", "deaths": "16", "assists": "4", "damage": "1276", "head_shot_kills": "6", "entry_wins": "2", "v1_wins": "0", "enemy3ks": "1", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "0", "shots_fired_total": "192", "shots_on_target_total": "44", "id": "p12"}, {"matchid": "3", "team": "team_Jacaré", "name": "LebronhaGames09 SKINS", "kills": "5", "deaths": "20", "assists": "8", "damage": "1070", "head_shot_kills": "1", "entry_wins": "2", "v1_wins": "0", "enemy3ks": "0", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "15", "shots_fired_total": "202", "shots_on_target_total": "36", "id": "p10"}, {"matchid": "4", "team": "Spectator", "name": "TAIOGREEN", "kills": "0", "deaths": "0", "assists": "0", "damage": "0", "head_shot_kills": "0", "entry_wins": "0", "v1_wins": "0", "enemy3ks": "0", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "0", "shots_fired_total": "0", "shots_on_target_total": "0", "id": "p13"}, {"matchid": "4", "team": "team_RARE", "name": "nxsss", "kills": "23", "deaths": "12", "assists": "3", "damage": "1835", "head_shot_kills": "18", "entry_wins": "2", "v1_wins": "1", "enemy3ks": "2", "enemy4ks": "0", "enemy5ks": "1", "enemies_flashed": "5", "shots_fired_total": "359", "shots_on_target_total": "53", "id": "p14"}, {"matchid": "4", "team": "team_RARE", "name": "S0olto", "kills": "21", "deaths": "13", "assists": "7", "damage": "2419", "head_shot_kills": "8", "entry_wins": "2", "v1_wins": "0", "enemy3ks": "2", "enemy4ks": "1", "enemy5ks": "0", "enemies_flashed": "1", "shots_fired_total": "287", "shots_on_target_total": "70", "id": "p12"}, {"matchid": "4", "team": "team_RARE", "name": "RARE", "kills": "14", "deaths": "10", "assists": "6", "damage": "1500", "head_shot_kills": "6", "entry_wins": "4", "v1_wins": "0", "enemy3ks": "0", "enemy4ks": "1", "enemy5ks": "0", "enemies_flashed": "2", "shots_fired_total": "410", "shots_on_target_total": "50", "id": "p2"}, {"matchid": "4", "team": "team_RARE", "name": "nagai", "kills": "14", "deaths": "11", "assists": "7", "damage": "1559", "head_shot_kills": "5", "entry_wins": "0", "v1_wins": "0", "enemy3ks": "2", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "5", "shots_fired_total": "364", "shots_on_target_total": "46", "id": "p15"}, {"matchid": "4", "team": "team_RARE", "name": "Sorriso Colgate", "kills": "8", "deaths": "14", "assists": "6", "damage": "1030", "head_shot_kills": "2", "entry_wins": "2", "v1_wins": "0", "enemy3ks": "1", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "0", "shots_fired_total": "183", "shots_on_target_total": "31", "id": "p16"}, {"matchid": "4", "team": "team_VTX_-_PICUI", "name": "BRIG", "kills": "18", "deaths": "16", "assists": "5", "damage": "2241", "head_shot_kills": "5", "entry_wins": "2", "v1_wins": "0", "enemy3ks": "2", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "6", "shots_fired_total": "326", "shots_on_target_total": "90", "id": "p4"}, {"matchid": "4", "team": "team_VTX_-_PICUI", "name": "Ovni Studio", "kills": "16", "deaths": "17", "assists": "4", "damage": "1665", "head_shot_kills": "3", "entry_wins": "4", "v1_wins": "0", "enemy3ks": "2", "enemy4ks": "1", "enemy5ks": "0", "enemies_flashed": "0", "shots_fired_total": "218", "shots_on_target_total": "60", "id": "p7"}, {"matchid": "4", "team": "team_VTX_-_PICUI", "name": "XupeX", "kills": "14", "deaths": "18", "assists": "5", "damage": "1832", "head_shot_kills": "3", "entry_wins": "2", "v1_wins": "0", "enemy3ks": "1", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "16", "shots_fired_total": "293", "shots_on_target_total": "71", "id": "p17"}, {"matchid": "4", "team": "team_VTX_-_PICUI", "name": "Ojuara", "kills": "8", "deaths": "17", "assists": "5", "damage": "896", "head_shot_kills": "2", "entry_wins": "1", "v1_wins": "0", "enemy3ks": "0", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "2", "shots_fired_total": "151", "shots_on_target_total": "30", "id": "p3"}, {"matchid": "4", "team": "team_VTX_-_PICUI", "name": "VTX - PICUI", "kills": "4", "deaths": "13", "assists": "3", "damage": "607", "head_shot_kills": "1", "entry_wins": "0", "v1_wins": "1", "enemy3ks": "0", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "2", "shots_fired_total": "177", "shots_on_target_total": "18", "id": "p18"}, {"matchid": "5", "team": "team_S0olto", "name": "nagai", "kills": "19", "deaths": "12", "assists": "1", "damage": "1740", "head_shot_kills": "6", "entry_wins": "5", "v1_wins": "0", "enemy3ks": "1", "enemy4ks": "1", "enemy5ks": "0", "enemies_flashed": "5", "shots_fired_total": "366", "shots_on_target_total": "68", "id": "p15"}, {"matchid": "5", "team": "team_S0olto", "name": "S0olto", "kills": "18", "deaths": "10", "assists": "7", "damage": "2105", "head_shot_kills": "9", "entry_wins": "0", "v1_wins": "1", "enemy3ks": "1", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "4", "shots_fired_total": "352", "shots_on_target_total": "74", "id": "p12"}, {"matchid": "5", "team": "team_S0olto", "name": "nxsss", "kills": "13", "deaths": "10", "assists": "5", "damage": "1534", "head_shot_kills": "8", "entry_wins": "3", "v1_wins": "0", "enemy3ks": "1", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "2", "shots_fired_total": "192", "shots_on_target_total": "41", "id": "p14"}, {"matchid": "5", "team": "team_S0olto", "name": "Sorriso Colgate", "kills": "11", "deaths": "8", "assists": "2", "damage": "906", "head_shot_kills": "4", "entry_wins": "2", "v1_wins": "1", "enemy3ks": "1", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "9", "shots_fired_total": "165", "shots_on_target_total": "31", "id": "p16"}, {"matchid": "5", "team": "team_S0olto", "name": "RARE", "kills": "11", "deaths": "9", "assists": "2", "damage": "1223", "head_shot_kills": "7", "entry_wins": "2", "v1_wins": "0", "enemy3ks": "1", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "8", "shots_fired_total": "263", "shots_on_target_total": "34", "id": "p2"}, {"matchid": "5", "team": "team_TAIOGREEN", "name": "XupeX", "kills": "17", "deaths": "12", "assists": "4", "damage": "1356", "head_shot_kills": "6", "entry_wins": "1", "v1_wins": "1", "enemy3ks": "1", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "13", "shots_fired_total": "233", "shots_on_target_total": "44", "id": "p17"}, {"matchid": "5", "team": "team_TAIOGREEN", "name": "Ovni Studio", "kills": "14", "deaths": "15", "assists": "3", "damage": "1587", "head_shot_kills": "4", "entry_wins": "3", "v1_wins": "0", "enemy3ks": "2", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "2", "shots_fired_total": "208", "shots_on_target_total": "42", "id": "p7"}, {"matchid": "5", "team": "team_TAIOGREEN", "name": "Ojuara", "kills": "7", "deaths": "16", "assists": "5", "damage": "1044", "head_shot_kills": "3", "entry_wins": "0", "v1_wins": "0", "enemy3ks": "1", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "4", "shots_fired_total": "140", "shots_on_target_total": "30", "id": "p3"}, {"matchid": "5", "team": "team_TAIOGREEN", "name": "BRIG", "kills": "6", "deaths": "15", "assists": "9", "damage": "967", "head_shot_kills": "0", "entry_wins": "1", "v1_wins": "0", "enemy3ks": "0", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "1", "shots_fired_total": "190", "shots_on_target_total": "42", "id": "p4"}, {"matchid": "5", "team": "team_TAIOGREEN", "name": "TAIOGREEN", "kills": "5", "deaths": "14", "assists": "4", "damage": "776", "head_shot_kills": "1", "entry_wins": "0", "v1_wins": "0", "enemy3ks": "0", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "1", "shots_fired_total": "134", "shots_on_target_total": "28", "id": "p13"}, {"matchid": "6", "team": "Spectator", "name": "Jacaré", "kills": "0", "deaths": "0", "assists": "0", "damage": "0", "head_shot_kills": "0", "entry_wins": "0", "v1_wins": "0", "enemy3ks": "0", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "0", "shots_fired_total": "0", "shots_on_target_total": "0", "id": "p9"}, {"matchid": "6", "team": "team_BRIG", "name": "BRIG", "kills": "31", "deaths": "22", "assists": "11", "damage": "3583", "head_shot_kills": "17", "entry_wins": "3", "v1_wins": "0", "enemy3ks": "4", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "12", "shots_fired_total": "351", "shots_on_target_total": "115", "id": "p4"}, {"matchid": "6", "team": "team_BRIG", "name": "Ojuara", "kills": "21", "deaths": "21", "assists": "6", "damage": "2372", "head_shot_kills": "10", "entry_wins": "2", "v1_wins": "1", "enemy3ks": "1", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "12", "shots_fired_total": "333", "shots_on_target_total": "84", "id": "p3"}, {"matchid": "6", "team": "team_BRIG", "name": "TAIOGREEN", "kills": "19", "deaths": "21", "assists": "5", "damage": "2411", "head_shot_kills": "8", "entry_wins": "5", "v1_wins": "1", "enemy3ks": "0", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "5", "shots_fired_total": "291", "shots_on_target_total": "63", "id": "p13"}, {"matchid": "6", "team": "team_BRIG", "name": "Ovni Studio", "kills": "17", "deaths": "22", "assists": "2", "damage": "1411", "head_shot_kills": "5", "entry_wins": "3", "v1_wins": "0", "enemy3ks": "0", "enemy4ks": "1", "enemy5ks": "0", "enemies_flashed": "0", "shots_fired_total": "249", "shots_on_target_total": "53", "id": "p7"}, {"matchid": "6", "team": "team_BRIG", "name": "XupeX", "kills": "16", "deaths": "19", "assists": "6", "damage": "1741", "head_shot_kills": "2", "entry_wins": "0", "v1_wins": "1", "enemy3ks": "0", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "13", "shots_fired_total": "262", "shots_on_target_total": "60", "id": "p17"}, {"matchid": "6", "team": "team_nagai", "name": "nagai", "kills": "26", "deaths": "21", "assists": "9", "damage": "2827", "head_shot_kills": "11", "entry_wins": "4", "v1_wins": "0", "enemy3ks": "1", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "5", "shots_fired_total": "373", "shots_on_target_total": "83", "id": "p15"}, {"matchid": "6", "team": "team_nagai", "name": "S0olto", "kills": "25", "deaths": "21", "assists": "9", "damage": "2886", "head_shot_kills": "14", "entry_wins": "6", "v1_wins": "0", "enemy3ks": "2", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "2", "shots_fired_total": "393", "shots_on_target_total": "90", "id": "p12"}, {"matchid": "6", "team": "team_nagai", "name": "nxsss", "kills": "25", "deaths": "22", "assists": "6", "damage": "2758", "head_shot_kills": "18", "entry_wins": "4", "v1_wins": "1", "enemy3ks": "0", "enemy4ks": "2", "enemy5ks": "0", "enemies_flashed": "2", "shots_fired_total": "498", "shots_on_target_total": "80", "id": "p14"}, {"matchid": "6", "team": "team_nagai", "name": "RARE", "kills": "24", "deaths": "20", "assists": "1", "damage": "2226", "head_shot_kills": "12", "entry_wins": "1", "v1_wins": "0", "enemy3ks": "1", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "1", "shots_fired_total": "502", "shots_on_target_total": "70", "id": "p2"}, {"matchid": "6", "team": "team_nagai", "name": "Sorriso Colgate", "kills": "5", "deaths": "22", "assists": "10", "damage": "780", "head_shot_kills": "2", "entry_wins": "0", "v1_wins": "0", "enemy3ks": "0", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "4", "shots_fired_total": "217", "shots_on_target_total": "34", "id": "p16"}, {"matchid": "7", "team": "Spectator", "name": "Jacaré", "kills": "0", "deaths": "0", "assists": "0", "damage": "0", "head_shot_kills": "0", "entry_wins": "0", "v1_wins": "0", "enemy3ks": "0", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "0", "shots_fired_total": "0", "shots_on_target_total": "0", "id": "p9"}, {"matchid": "7", "team": "team_XupeX", "name": "bexixe", "kills": "26", "deaths": "17", "assists": "4", "damage": "2451", "head_shot_kills": "15", "entry_wins": "4", "v1_wins": "1", "enemy3ks": "3", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "1", "shots_fired_total": "381", "shots_on_target_total": "68", "id": "p19"}, {"matchid": "7", "team": "team_XupeX", "name": "XupeX", "kills": "19", "deaths": "16", "assists": "7", "damage": "1882", "head_shot_kills": "10", "entry_wins": "2", "v1_wins": "1", "enemy3ks": "1", "enemy4ks": "1", "enemy5ks": "0", "enemies_flashed": "10", "shots_fired_total": "398", "shots_on_target_total": "59", "id": "p17"}, {"matchid": "7", "team": "team_XupeX", "name": "BRIG", "kills": "18", "deaths": "18", "assists": "6", "damage": "2179", "head_shot_kills": "9", "entry_wins": "2", "v1_wins": "0", "enemy3ks": "2", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "4", "shots_fired_total": "337", "shots_on_target_total": "72", "id": "p4"}, {"matchid": "7", "team": "team_XupeX", "name": "RARE", "kills": "14", "deaths": "15", "assists": "4", "damage": "1584", "head_shot_kills": "4", "entry_wins": "2", "v1_wins": "0", "enemy3ks": "1", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "15", "shots_fired_total": "310", "shots_on_target_total": "55", "id": "p2"}, {"matchid": "7", "team": "team_XupeX", "name": "Ojuara", "kills": "11", "deaths": "18", "assists": "3", "damage": "1172", "head_shot_kills": "4", "entry_wins": "2", "v1_wins": "0", "enemy3ks": "0", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "0", "shots_fired_total": "151", "shots_on_target_total": "33", "id": "p3"}, {"matchid": "7", "team": "team_nxsss", "name": "nxsss", "kills": "23", "deaths": "20", "assists": "6", "damage": "2388", "head_shot_kills": "12", "entry_wins": "2", "v1_wins": "0", "enemy3ks": "1", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "4", "shots_fired_total": "373", "shots_on_target_total": "70", "id": "p14"}, {"matchid": "7", "team": "team_nxsss", "name": "TAIOGREEN", "kills": "22", "deaths": "17", "assists": "5", "damage": "2071", "head_shot_kills": "10", "entry_wins": "2", "v1_wins": "0", "enemy3ks": "2", "enemy4ks": "1", "enemy5ks": "0", "enemies_flashed": "1", "shots_fired_total": "271", "shots_on_target_total": "68", "id": "p13"}, {"matchid": "7", "team": "team_nxsss", "name": "nagai", "kills": "22", "deaths": "16", "assists": "5", "damage": "2449", "head_shot_kills": "9", "entry_wins": "5", "v1_wins": "1", "enemy3ks": "0", "enemy4ks": "1", "enemy5ks": "0", "enemies_flashed": "5", "shots_fired_total": "301", "shots_on_target_total": "74", "id": "p15"}, {"matchid": "7", "team": "team_nxsss", "name": "Sorriso Colgate", "kills": "8", "deaths": "17", "assists": "3", "damage": "999", "head_shot_kills": "1", "entry_wins": "1", "v1_wins": "0", "enemy3ks": "0", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "0", "shots_fired_total": "174", "shots_on_target_total": "36", "id": "p16"}, {"matchid": "7", "team": "team_nxsss", "name": "Ovni Studio", "kills": "8", "deaths": "18", "assists": "4", "damage": "1206", "head_shot_kills": "2", "entry_wins": "2", "v1_wins": "0", "enemy3ks": "0", "enemy4ks": "0", "enemy5ks": "0", "enemies_flashed": "0", "shots_fired_total": "168", "shots_on_target_total": "37", "id": "p7"}];
-const ATUALIZADO = "29/11/2026";
+'use strict';
 
-const n = (v) => Number(v) || 0;
+// ===== Ajustes fáceis =====
+const MIN_PARTIDAS_GERAL = 3;        // "Todos os tempos": mínimo para destaque, prêmios de média e topo do ranking
+const MIN_PARTIDAS_SEMANA = 2;       // recortes de uma semana: o mesmo mínimo, mais baixo
+const MIN_PARTIDAS_PARA_PREMIAR = 2; // semana com menos partidas que isso não distribui prêmios
+const RANKING_ORDEM_PADRAO = 'rating';   // qualquer data-k do cabeçalho: 'rating', 'kills', 'kd'...
+const RANKING_MINIMO_NO_FIM = true;      // quem não atingiu o mínimo do período vai para o fim da tabela
+const FUSO_PADRAO = 'America/Sao_Paulo';
+const PRE = 'pre';                       // chave da "semana" das partidas sem data
+
+// ===== Utilidades =====
+let FUSO = FUSO_PADRAO;
 const fInt = (v) => new Intl.NumberFormat('pt-BR').format(v);
 const fDec = (v, d) => new Intl.NumberFormat('pt-BR', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
 const fSaldo = (v) => (v > 0 ? '+' : '') + fInt(v);
-const nomeTime = (t) => t.replace(/^team_/, '').replace(/_/g, ' ');
+const plural = (q, um, varios) => `${fInt(q)} ${q === 1 ? um : varios}`;
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
 const $ = (id) => document.getElementById(id);
+const num = (v) => Number(v) || 0;
+const melhor = (lista, k) => lista.reduce((a, b) => (b[k] > a[k] ? b : a), lista[0]);
+const pior = (lista, k) => lista.reduce((a, b) => (b[k] < a[k] ? b : a), lista[0]);
 
-// Rating Pateta (ver glossário)
+// ===== Datas e semanas (fuso de São Paulo) =====
+const DIA = 864e5;
+const pad = (x) => String(x).padStart(2, '0');
+const DIAS_SEMANA = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+function partesLocais(data) {
+  const o = {};
+  const f = new Intl.DateTimeFormat('en-US', { timeZone: FUSO, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', weekday: 'short' });
+  for (const p of f.formatToParts(data)) o[p.type] = p.value;
+  return { y: +o.year, m: +o.month, d: +o.day, h: +o.hour % 24, mi: +o.minute, wd: DIAS_SEMANA.indexOf(o.weekday) };
+}
+const chaveUTC = (t) => new Date(t).toISOString().slice(0, 10);
+const somaDias = (chave, n) => chaveUTC(Date.parse(chave + 'T00:00:00Z') + n * DIA);
+function semanaDe(data) { const p = partesLocais(data); return chaveUTC(Date.UTC(p.y, p.m - 1, p.d) - p.wd * DIA); }
+const ddmm = (chave) => chave.slice(8, 10) + '/' + chave.slice(5, 7);
+function rotuloSemana(chave, comAno) {
+  if (chave === PRE) return 'Pré-temporada';
+  const fim = somaDias(chave, 6);
+  return `Semana de ${ddmm(chave)} a ${ddmm(fim)}` + (comAno ? '/' + fim.slice(0, 4) : '');
+}
+function fmtDataHora(iso) { const p = partesLocais(new Date(iso)); return `${pad(p.d)}/${pad(p.m)}/${p.y} às ${pad(p.h)}:${pad(p.mi)}`; }
+function fmtCurto(iso) { const p = partesLocais(new Date(iso)); return `${pad(p.d)}/${pad(p.m)} · ${pad(p.h)}h${pad(p.mi)}`; }
+const nomeMapa = (m) => (m ? m.replace(/^(de|cs|ar|dz|aim|awp)_/i, '').replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase()) : null);
+
+// ===== Rating Pateta (ver glossário) =====
 const calcRating = (kd, danoP, hsPct, entryP) => 0.40 * kd + 0.30 * (danoP / 1700) + 0.15 * (hsPct / 45) + 0.15 * (entryP / 2.5);
 const classeRating = (r) => (r >= 1.10 ? 'hi' : r < 0.90 ? 'lo' : 'md');
 
-const linhas = DATA.filter((r) => r.team !== 'Spectator');
-
-// Ranking por jogador
-const porJogador = new Map();
-for (const r of linhas) {
-  let p = porJogador.get(r.id);
-  if (!p) { p = { id: r.id, nome: r.name, ultima: -1, partidas: 0, kills: 0, deaths: 0, assists: 0, dano: 0, hs: 0, entry_wins: 0, v1_wins: 0, multikills: 0, flash: 0, tiros: 0, acertos: 0 }; porJogador.set(r.id, p); }
-  if (n(r.matchid) > p.ultima) { p.ultima = n(r.matchid); p.nome = r.name; }
-  p.partidas++; p.kills += n(r.kills); p.deaths += n(r.deaths); p.assists += n(r.assists);
-  p.dano += n(r.damage); p.hs += n(r.head_shot_kills); p.entry_wins += n(r.entry_wins); p.v1_wins += n(r.v1_wins);
-  p.multikills += n(r.enemy3ks) + n(r.enemy4ks) + n(r.enemy5ks); p.flash += n(r.enemies_flashed);
-  p.tiros += n(r.shots_fired_total); p.acertos += n(r.shots_on_target_total);
-}
-const ranking = [...porJogador.values()].map((p) => {
-  const kd = p.kills / Math.max(p.deaths, 1);
-  const hs_pct = p.kills ? 100 * p.hs / p.kills : 0;
-  const dano_partida = p.dano / p.partidas;
+// ===== Preparação dos dados =====
+function prepararPartida(p) {
+  const js = (p.jogadores || []).filter((j) => j.time !== 'Spectator').map((j) => ({
+    ...j,
+    rating: calcRating(num(j.kills) / Math.max(num(j.deaths), 1), num(j.damage), num(j.kills) ? 100 * num(j.head_shot_kills) / num(j.kills) : 0, num(j.entry_wins)),
+  }));
+  const porKills = (a, b) => num(b.kills) - num(a.kills);
+  const times = [1, 2].map((lado) => {
+    const lista = js.filter((j) => j.lado === lado).sort(porKills);
+    const nome = (lado === 1 ? p.time1 : p.time2) || (lista[0] && lista[0].time) || `Time ${lado}`;
+    return { lado, nome, js: lista, kills: lista.reduce((s, j) => s + num(j.kills), 0) };
+  });
+  const semLado = js.filter((j) => j.lado !== 1 && j.lado !== 2).sort(porKills);
+  if (semLado.length) times.push({ lado: 0, nome: 'Sem time', js: semLado, kills: semLado.reduce((s, j) => s + num(j.kills), 0) });
+  for (const t of times) for (const j of t.js) j.grupo = t;
+  const temPlacar = p.placar1 != null && p.placar2 != null;
+  const placar = temPlacar ? [num(p.placar1), num(p.placar2)] : [times[0].kills, times[1].kills];
+  let vence = 0; // 1, 2 ou 0 (empate / desconhecido)
+  if (p.vencedor && p.vencedor === times[0].nome) vence = 1;
+  else if (p.vencedor && p.vencedor === times[1].nome) vence = 2;
+  else if (placar[0] !== placar[1]) vence = placar[0] > placar[1] ? 1 : 2;
+  const t = p.inicio ? Date.parse(p.inicio) : NaN;
   return {
-    ...p, kd, hs_pct, dano_partida,
-    saldo: p.kills - p.deaths,
-    precisao: p.tiros ? 100 * p.acertos / p.tiros : 0,
-    rating: calcRating(kd, dano_partida, hs_pct, p.entry_wins / p.partidas),
+    ...p, js, times, temPlacar, placar, vence,
+    t: Number.isNaN(t) ? null : t,
+    semana: Number.isNaN(t) ? PRE : semanaDe(new Date(t)),
+    rotulo: p.mapnumber ? `${p.matchid}.${p.mapnumber + 1}` : String(p.matchid),
   };
-}).sort((a, b) => b.kills - a.kills);
+}
+// mais recente primeiro; sem data vai para o fim
+const ordemPartidas = (a, b) => (b.t ?? -Infinity) - (a.t ?? -Infinity) || b.matchid - a.matchid || b.mapnumber - a.mapnumber;
 
-// Apelido automático pelo perfil de jogo (primeira regra que bater)
+function agregar(partidas, apelidos) {
+  const porJogador = new Map();
+  for (const m of [...partidas].reverse()) { // da mais antiga para a mais nova: fica o nome mais recente
+    for (const r of m.js) {
+      let p = porJogador.get(r.id);
+      if (!p) { p = { id: r.id, nome: r.nome, partidas: 0, kills: 0, deaths: 0, assists: 0, dano: 0, hs: 0, entry_wins: 0, v1_wins: 0, multikills: 0, flash: 0, tiros: 0, acertos: 0 }; porJogador.set(r.id, p); }
+      p.nome = r.nome;
+      p.partidas++; p.kills += num(r.kills); p.deaths += num(r.deaths); p.assists += num(r.assists);
+      p.dano += num(r.damage); p.hs += num(r.head_shot_kills); p.entry_wins += num(r.entry_wins); p.v1_wins += num(r.v1_wins);
+      p.multikills += num(r.enemy3ks) + num(r.enemy4ks) + num(r.enemy5ks); p.flash += num(r.enemies_flashed);
+      p.tiros += num(r.shots_fired_total); p.acertos += num(r.shots_on_target_total);
+    }
+  }
+  return [...porJogador.values()].map((p) => {
+    const kd = p.kills / Math.max(p.deaths, 1);
+    const hs_pct = p.kills ? 100 * p.hs / p.kills : 0;
+    const dano_partida = p.dano / p.partidas;
+    return {
+      ...p, kd, hs_pct, dano_partida,
+      saldo: p.kills - p.deaths,
+      precisao: p.tiros ? 100 * p.acertos / p.tiros : 0,
+      rating: calcRating(kd, dano_partida, hs_pct, p.entry_wins / p.partidas),
+      apelido: (apelidos && apelidos.get(p.id)) || '',
+    };
+  }).sort((a, b) => b.kills - a.kills);
+}
+
+// Apelido automático pelo perfil de todos os tempos (primeira regra que bater)
 const regrasApelido = [
   [(p) => p.partidas < 2, 'Participação Especial'],
   [(p) => p.hs_pct >= 55, 'Cabeça de Ímã'],
@@ -405,157 +590,212 @@ const regrasApelido = [
   [(p) => p.kd < 0.9, 'Escudo Humano'],
   [() => true, 'Operário Padrão'],
 ];
-for (const p of ranking) p.apelido = regrasApelido.find(([teste]) => teste(p))[1];
+const calcularApelidos = (ranking) => new Map(ranking.map((p) => [p.id, regrasApelido.find(([teste]) => teste(p))[1]]));
 
-// Avatar com iniciais e cor fixa por jogador
+// ===== Prêmios =====
+// Os de média (Pato, Lanterna, Mão de Alface, Cabeça de Ímã) só para quem atingiu minP partidas; os de total valem para todos.
+function calcularPremios(ranking, minP, tituloPato) {
+  const fixos = ranking.filter((p) => p.partidas >= minP);
+  const out = [];
+  const add = (chave, icone, titulo, p, valor, piada, ruim) => { if (p) out.push({ chave, icone, titulo, p, valor, piada, ruim: !!ruim }); };
+  if (fixos.length) {
+    const pato = melhor(fixos, 'rating');
+    add('pato', '★', tituloPato, pato, `Rating ${fDec(pato.rating, 2)}`, 'Melhor Rating Pateta. O lago inteiro bate palma.');
+    if (fixos.length >= 2) {
+      const lant = pior(fixos, 'rating');
+      add('lanterna', '☾', 'Lanterna de Ouro', lant, `Rating ${fDec(lant.rating, 2)}`, 'Menor Rating Pateta. Alguém tem que iluminar o fim da tabela.', true);
+      const comTiro = fixos.filter((p) => p.tiros > 0);
+      if (comTiro.length >= 2) { const alf = pior(comTiro, 'precisao'); add('alface', '✋', 'Mão de Alface', alf, `${fDec(alf.precisao, 1)}% de precisão`, 'O resto dos tiros foi decorar a parede.', true); }
+    }
+    const ima = melhor(fixos, 'hs_pct');
+    if (ima.hs_pct > 0) add('ima', '◎', 'Cabeça de Ímã', ima, `${fDec(ima.hs_pct, 1)}% das kills de HS`, 'Melhor HS %. A mira só conhece um endereço.');
+  }
+  if (ranking.length) {
+    const total = (chave, icone, titulo, k, valor, piada, ruim) => { const p = melhor(ranking, k); if (p[k] > 0) add(chave, icone, titulo, p, valor(p[k]), piada, ruim); };
+    total('saco', '✚', 'Saco de Pancada', 'deaths', (v) => plural(v, 'morte', 'mortes'), 'Mais mortes. O respawn já chama pelo nome.', true);
+    total('cegos', '✺', 'Fábrica de Cegos', 'flash', (v) => plural(v, 'inimigo cegado', 'inimigos cegados'), 'Mais inimigos cegados. A ótica do bairro mandou flores.');
+    total('abre', '➤', 'Abre-Lata', 'entry_wins', (v) => plural(v, 'entry vencido', 'entries vencidos'), 'Mais duelos de abertura vencidos. Entra primeiro e pergunta depois.');
+    total('garcom', '♨', 'Garçom do Servidor', 'assists', (v) => plural(v, 'assistência', 'assistências'), 'Mais assistências. Serve a kill e não cobra os 10%.');
+    total('gelo', '❄', 'Sangue de Barata', 'v1_wins', (v) => plural(v, 'clutch 1v1', 'clutches 1v1'), 'Mais 1v1 vencidos. Frieza de geladeira de bar.');
+    total('rolo', '⚙', 'Rolo Compressor', 'multikills', (v) => plural(v, 'round com 3+ kills', 'rounds com 3+ kills'), 'Mais multikills. Passa por cima e nem pede desculpa.');
+  }
+  return out;
+}
+
+// ===== Avatares e pedaços de interface =====
 const iniciais = (nome) => {
-  const partes = nome.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const partes = String(nome).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
   const s = partes.length >= 2 ? partes[0][0] + partes[1][0] : (partes[0] || '?').slice(0, 2);
   return s.toUpperCase();
 };
-const corDe = (id) => 'c' + ([...String(id)].reduce((h, c) => h * 31 + c.charCodeAt(0), 7) % 8);
+const corDe = (id) => 'c' + ([...String(id)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 100000, 7) % 8);
 const avatar = (nome, id, grande) => { const a = el('span', 'av ' + corDe(id) + (grande ? ' lg' : ''), iniciais(nome)); a.setAttribute('aria-hidden', 'true'); return a; };
-const jogadorCel = (p) => {
+const jogadorCel = (p, comApelido = true) => {
   const d = el('span', 'pl'); const txt = el('span');
-  txt.style.minWidth = '0';
-  txt.append(el('span', 'nm', p.nome), el('span', 'ap', p.apelido));
+  txt.append(el('span', 'nm', p.nome));
+  if (comApelido && p.apelido) txt.append(el('span', 'ap', p.apelido));
   d.append(avatar(p.nome, p.id), txt); return d;
 };
+const vazio = (titulo, texto) => { const d = el('div', 'vazio'); d.append(el('b', null, titulo), el('span', null, texto)); return d; };
+const miniVazio = (tag, texto) => el(tag, 'mini-vazio', texto);
+const chip = (r) => el('span', 'chip ' + classeRating(r), fDec(r, 2));
+const medalha = (a, sm) => { const m = el('span', 'medal' + (a.ruim ? ' ruim' : '') + (sm ? ' sm' : ''), a.icone); m.setAttribute('aria-hidden', 'true'); return m; };
 
-// Partidas
-const partidas = new Map();
-for (const r of linhas) {
-  if (!partidas.has(r.matchid)) partidas.set(r.matchid, { id: r.matchid, times: new Map() });
-  const m = partidas.get(r.matchid);
-  if (!m.times.has(r.team)) m.times.set(r.team, []);
-  m.times.get(r.team).push(r);
+// ===== Estado =====
+const S = { partidas: [], apelidos: new Map(), periodo: 'todos', semanaAtual: '', ranking: [], minP: MIN_PARTIDAS_GERAL, ordem: { k: RANKING_ORDEM_PADRAO, dir: -1 } };
+
+function periodoInfo(per) {
+  if (per === 'semana') return { chave: S.semanaAtual, minP: MIN_PARTIDAS_SEMANA, pato: 'Pato da Semana', nome: 'Esta semana' };
+  if (per === 'passada') return { chave: somaDias(S.semanaAtual, -7), minP: MIN_PARTIDAS_SEMANA, pato: 'Pato da Semana', nome: 'Semana passada' };
+  return { chave: null, minP: MIN_PARTIDAS_GERAL, pato: 'Pato Supremo', nome: 'Todos os tempos' };
 }
-const listaPartidas = [...partidas.values()].sort((a, b) => n(b.id) - n(a.id)).map((m) => {
-  const times = [...m.times.entries()].map(([t, js]) => ({ nome: nomeTime(t), js: js.sort((a, b) => n(b.kills) - n(a.kills)), kills: js.reduce((s, r) => s + n(r.kills), 0) }));
-  const todos = times.flatMap((t) => t.js.map((r) => ({ ...r, time: t })));
-  for (const r of todos) r.rating = calcRating(n(r.kills) / Math.max(n(r.deaths), 1), n(r.damage), n(r.kills) ? 100 * n(r.head_shot_kills) / n(r.kills) : 0, n(r.entry_wins));
-  return { ...m, times, todos };
-});
+const partidasDaSemana = (chave) => S.partidas.filter((m) => m.semana === chave);
 
-const fixos = ranking.filter((p) => p.partidas >= 3);
-const melhor = (lista, k) => lista.reduce((a, b) => (b[k] > a[k] ? b : a), lista[0]);
-const pior = (lista, k) => lista.reduce((a, b) => (b[k] < a[k] ? b : a), lista[0]);
-const porRating = [...fixos].sort((a, b) => b.rating - a.rating);
-const pato = porRating[0];
+// ===== Prêmios da Semana (sempre a semana atual) =====
+function renderSemana() {
+  const ps = partidasDaSemana(S.semanaAtual);
+  $('semana-sub').textContent = `${rotuloSemana(S.semanaAtual)} · ${plural(ps.length, 'partida', 'partidas')} até agora`;
+  $('semana-regra').textContent = `A semana vai de segunda 00:00 a domingo 23:59 (horário de Brasília) e conta pela hora de início da partida, sem depender do filtro de período. Os prêmios só saem com ${MIN_PARTIDAS_PARA_PREMIAR} partidas ou mais na semana. Pato da Semana, Lanterna de Ouro, Mão de Alface e Cabeça de Ímã são médias: só concorre quem jogou ${MIN_PARTIDAS_SEMANA} partidas ou mais na semana. Os outros somam totais e valem para todo mundo. Quando a semana fecha, os vencedores vão para o Hall da Fama.`;
+  const corpo = $('semana-corpo'); corpo.replaceChildren();
+  if (ps.length < MIN_PARTIDAS_PARA_PREMIAR) {
+    const txt = ps.length
+      ? `Só ${plural(ps.length, 'partida registrada', 'partidas registradas')} até agora. Os troféus saem a partir de ${MIN_PARTIDAS_PARA_PREMIAR}. Bora pro servidor!`
+      : `Nenhuma partida com data nesta semana ainda. Os troféus saem a partir de ${MIN_PARTIDAS_PARA_PREMIAR} partidas. Enquanto isso, o Hall da Fama está logo ali embaixo.`;
+    corpo.append(vazio('A semana ainda está esquentando', txt));
+    return;
+  }
+  const grid = el('div', 'wk-grid');
+  for (const a of calcularPremios(agregar(ps, S.apelidos), MIN_PARTIDAS_SEMANA, 'Pato da Semana')) {
+    const c = el('div', 'wk' + (a.chave === 'pato' ? ' pato' : ''));
+    const body = el('div'); body.style.minWidth = '0';
+    const who = el('div', 'pl'); who.append(avatar(a.p.nome, a.p.id), el('span', 'who', a.p.nome));
+    body.append(el('div', 'pn' + (a.ruim ? ' ruim' : ''), a.titulo), who, el('div', 'val', a.valor));
+    c.append(medalha(a), body, el('p', 'jk', a.piada));
+    grid.append(c);
+  }
+  corpo.append(grid);
+}
 
-for (const s of document.querySelectorAll('.atualizado')) s.textContent = ATUALIZADO;
+// ===== Hall da Fama =====
+function renderHall() {
+  const semanas = new Map();
+  for (const m of S.partidas) { if (!semanas.has(m.semana)) semanas.set(m.semana, []); semanas.get(m.semana).push(m); }
+  const encerradas = [...semanas.keys()].filter((k) => k === PRE || k < S.semanaAtual)
+    .sort((a, b) => (a === PRE) - (b === PRE) || (a < b ? 1 : -1));
+  const placar = new Map();
+  const box = $('semanas'); box.replaceChildren();
+  for (const k of encerradas) {
+    const ps = semanas.get(k);
+    const card = el('div', 'semana');
+    const h = el('div', 'sem-h', rotuloSemana(k, true) + ' '); h.append(el('small', null, plural(ps.length, 'partida', 'partidas')));
+    card.append(h);
+    if (ps.length < MIN_PARTIDAS_PARA_PREMIAR) {
+      card.append(el('p', 'sem-p', `Só ${plural(ps.length, 'partida', 'partidas')}: pouca coisa para dar troféu. Fica o registro.`));
+    } else {
+      const ul = el('ul');
+      for (const a of calcularPremios(agregar(ps, S.apelidos), MIN_PARTIDAS_SEMANA, 'Pato da Semana')) {
+        const li = el('li'); const body = el('div'); body.style.minWidth = '0';
+        const w = el('div', 'w', a.p.nome + ' '); w.append(el('small', null, '· ' + a.valor));
+        body.append(el('div', 'pn' + (a.ruim ? ' ruim' : ''), a.titulo), w);
+        li.append(medalha(a, true), body); ul.append(li);
+        let reg = placar.get(a.p.id);
+        if (!reg) { reg = { id: a.p.id, total: 0, bons: 0, patos: 0, por: new Map() }; placar.set(a.p.id, reg); }
+        reg.total++; if (!a.ruim) reg.bons++; if (a.chave === 'pato') reg.patos++;
+        const t = reg.por.get(a.chave) || { titulo: a.titulo, ruim: a.ruim, n: 0 }; t.n++; reg.por.set(a.chave, t);
+      }
+      card.append(ul);
+    }
+    box.append(card);
+  }
+  if (!encerradas.length) box.append(vazio('Hall vazio', 'Nenhuma semana encerrada ainda. A primeira estátua está sendo esculpida.'));
 
-// Jogador em destaque
-if (pato) {
-  const st = $('star');
+  const nomes = new Map(agregar(S.partidas).map((p) => [p.id, p.nome]));
+  const ol = $('trofeus'); ol.replaceChildren();
+  const lista = [...placar.values()].map((r) => ({ ...r, nome: nomes.get(r.id) || r.id }))
+    .sort((a, b) => b.patos - a.patos || b.bons - a.bons || b.total - a.total || a.nome.localeCompare(b.nome, 'pt-BR'));
+  lista.forEach((r, i) => {
+    const li = el('li');
+    const tot = el('span', 'tot', String(r.total)); tot.append(el('small', null, r.total === 1 ? ' troféu' : ' troféus'));
+    const det = el('div', 'det');
+    for (const t of [...r.por.values()].sort((a, b) => a.ruim - b.ruim || b.n - a.n)) det.append(el('span', 'tag-p' + (t.ruim ? ' ruim' : ''), `${t.n}× ${t.titulo}`));
+    li.append(el('span', 'ps', String(i + 1)), jogadorCel({ id: r.id, nome: r.nome }, false), tot, det);
+    ol.append(li);
+  });
+  if (!lista.length) ol.append(miniVazio('li', 'Ninguém levantou troféu ainda.'));
+}
+
+// ===== Recorte por período =====
+function renderPeriodo() {
+  const info = periodoInfo(S.periodo);
+  const ps = info.chave ? partidasDaSemana(info.chave) : S.partidas;
+  S.ranking = agregar(ps, S.apelidos);
+  S.minP = info.minP;
+  for (const b of document.querySelectorAll('.seg button')) b.setAttribute('aria-pressed', String(b.dataset.p === S.periodo));
+  $('periodo-desc').textContent = (info.chave ? rotuloSemana(info.chave) + ' · ' : '') + plural(ps.length, 'partida', 'partidas');
+  $('h-ranking').textContent = 'Ranking · ' + info.nome;
+  renderDestaque(info);
+  renderNumeros(ps);
+  renderPremiosPeriodo(info);
+  renderRanking();
+  renderKd();
+  renderResultados(ps);
+  renderTicker(ps, info);
+}
+
+function renderDestaque(info) {
+  $('destaque-sub').textContent = `${info.nome} · pelo Rating Pateta, entre quem jogou ${info.minP} partidas ou mais`;
+  const st = $('star'); const top5 = $('top5'); st.replaceChildren(); top5.replaceChildren();
+  const porRating = S.ranking.filter((p) => p.partidas >= info.minP).sort((a, b) => b.rating - a.rating);
+  const pato = porRating[0];
+  if (!pato) {
+    st.append(S.ranking.length
+      ? vazio('Ninguém se qualificou', `Ninguém jogou ${info.minP} partidas neste período ainda.`)
+      : vazio('Nenhuma partida aqui', 'O servidor ficou às moscas (ou os patos foram dormir cedo).'));
+    top5.append(miniVazio('li', 'Sem Top 5 por enquanto.'));
+    return;
+  }
   const top = el('div', 'top');
-  const info = el('div'); info.style.minWidth = '0';
-  info.append(el('div', 'kicker', 'Pato do Mês'), el('h3', null, pato.nome), el('div', 'apelido', `“${pato.apelido}” · ${pato.partidas} partidas`));
-  top.append(avatar(pato.nome, pato.id, true), info);
+  const infoEl = el('div'); infoEl.style.minWidth = '0';
+  infoEl.append(el('div', 'kicker', info.pato), el('h3', null, pato.nome), el('div', 'apelido', (pato.apelido ? `“${pato.apelido}” · ` : '') + plural(pato.partidas, 'partida', 'partidas')));
+  top.append(avatar(pato.nome, pato.id, true), infoEl);
   const stats = el('div', 'stats');
   for (const [l, v, c] of [['Rating', fDec(pato.rating, 2), 'rt'], ['K/D', fDec(pato.kd, 2)], ['Dano/P', fInt(Math.round(pato.dano_partida))], ['HS %', fDec(pato.hs_pct, 1)], ['Kills', fInt(pato.kills)], ['Entry', fInt(pato.entry_wins)]]) {
     const d = el('div', c || ''); d.append(el('span', null, l), el('b', null, v)); stats.append(d);
   }
   const vice = porRating[1];
-  const frase = vice ? `Ficou ${fDec(pato.rating - vice.rating, 2)} de Rating à frente de ${vice.nome}. Ganhou um pão velho no lago do parque.` : 'Ganhou um pão velho no lago do parque.';
-  st.append(top, stats, el('p', 'quote', frase));
-  const maxR = porRating[0].rating;
+  st.append(top, stats, el('p', 'quote', vice ? `Ficou ${fDec(pato.rating - vice.rating, 2)} de Rating à frente de ${vice.nome}. Ganhou um pão velho no lago do parque.` : 'Ganhou um pão velho no lago do parque.'));
   porRating.slice(0, 5).forEach((p, i) => {
     const li = el('li');
-    const mtr = el('span', 'mtr'); const fill = el('i'); fill.style.width = (100 * p.rating / maxR) + '%'; mtr.append(fill);
+    const mtr = el('span', 'mtr'); const fill = el('i'); fill.style.width = Math.max(0, 100 * p.rating / pato.rating) + '%'; mtr.append(fill);
     li.append(el('span', 'ps', String(i + 1)), jogadorCel(p), mtr, el('span', 'rv', fDec(p.rating, 2)));
-    $('top5').append(li);
+    top5.append(li);
   });
 }
 
-// Números do servidor
-const totalKills = ranking.reduce((s, p) => s + p.kills, 0);
-const totalHs = ranking.reduce((s, p) => s + p.hs, 0);
-const totalTiros = ranking.reduce((s, p) => s + p.tiros, 0);
-const totalAcertos = ranking.reduce((s, p) => s + p.acertos, 0);
-const totalFlash = ranking.reduce((s, p) => s + p.flash, 0);
-for (const [l, v] of [['Partidas', fInt(partidas.size)], ['Jogadores', fInt(ranking.length)], ['Kills', fInt(totalKills)], ['Kills de HS', fDec(100 * totalHs / Math.max(totalKills, 1), 1) + '%'], ['Tiros', fInt(totalTiros)], ['Cegados', fInt(totalFlash)]]) {
-  const d = el('div'); d.append(el('span', null, l), el('b', null, v)); $('nums').append(d);
+function renderNumeros(ps) {
+  const r = S.ranking; const soma = (k) => r.reduce((s, p) => s + p[k], 0);
+  const kills = soma('kills');
+  const box = $('nums'); box.replaceChildren();
+  for (const [l, v] of [['Partidas', fInt(ps.length)], ['Jogadores', fInt(r.length)], ['Kills', fInt(kills)], ['Kills de HS', kills ? fDec(100 * soma('hs') / kills, 1) + '%' : '–'], ['Tiros', fInt(soma('tiros'))], ['Cegados', fInt(soma('flash'))]]) {
+    const d = el('div'); d.append(el('span', null, l), el('b', null, v)); box.append(d);
+  }
 }
 
-// Prêmios
-const premios = [];
-const premio = (icone, titulo, p, valor, piada, ruim) => { if (p) premios.push({ icone, titulo, p, valor, piada, ruim }); };
-if (fixos.length) {
-  premio('★', 'Pato do Mês', pato, `Rating ${fDec(pato.rating, 2)}`, 'Melhor Rating Pateta. O lago inteiro bate palma.');
-  const lant = pior(fixos, 'rating');
-  premio('☾', 'Lanterna de Ouro', lant, `Rating ${fDec(lant.rating, 2)}`, 'Menor Rating Pateta. Alguém tem que iluminar o fim da tabela.', true);
-  const alface = pior(fixos, 'precisao');
-  premio('✋', 'Mão de Alface', alface, `${fDec(alface.precisao, 1)}% de precisão`, 'O resto dos tiros foi decorar a parede.', true);
-  const imã = melhor(fixos, 'hs_pct');
-  premio('◎', 'Cabeça de Ímã', imã, `${fDec(imã.hs_pct, 1)}% das kills de HS`, 'Melhor HS %. A mira só conhece um endereço.');
+function renderPremiosPeriodo(info) {
+  $('h-premios').textContent = 'Prêmios · ' + info.nome;
+  const ul = $('awards'); ul.replaceChildren();
+  const premios = calcularPremios(S.ranking, info.minP, info.pato);
+  for (const a of premios) {
+    const li = el('li');
+    const body = el('div'); body.style.minWidth = '0';
+    const who = el('div', 'who', a.p.nome + ' '); who.append(el('small', null, '· ' + a.valor));
+    body.append(el('div', 'pn' + (a.ruim ? ' ruim' : ''), a.titulo), who, el('p', 'jk', a.piada));
+    li.append(medalha(a), body); ul.append(li);
+  }
+  if (!premios.length) ul.append(miniVazio('li', 'Sem partidas, sem troféus.'));
 }
-const saco = melhor(ranking, 'deaths');
-premio('✚', 'Saco de Pancada', saco, `${fInt(saco.deaths)} mortes`, 'Mais mortes no total. O respawn já chama pelo nome.', true);
-const cego = melhor(ranking, 'flash');
-premio('✺', 'Fábrica de Cegos', cego, `${fInt(cego.flash)} inimigos cegados`, 'Mais inimigos cegados. A ótica do bairro mandou flores.');
-const abre = melhor(ranking, 'entry_wins');
-premio('➤', 'Abre-Lata', abre, `${fInt(abre.entry_wins)} entries vencidos`, 'Mais duelos de abertura vencidos. Entra primeiro e pergunta depois.');
-const garcom = melhor(ranking, 'assists');
-premio('☕', 'Garçom do Servidor', garcom, `${fInt(garcom.assists)} assistências`, 'Mais assistências. Serve a kill e não cobra os 10%.');
-const gelo = melhor(ranking, 'v1_wins');
-premio('❄', 'Sangue de Barata', gelo, `${fInt(gelo.v1_wins)} clutches 1v1`, 'Mais 1v1 vencidos. Frieza de geladeira de bar.');
-const rolo = melhor(ranking, 'multikills');
-premio('⚙', 'Rolo Compressor', rolo, `${fInt(rolo.multikills)} rounds com 3+ kills`, 'Mais multikills. Passa por cima e nem pede desculpa.');
-for (const a of premios) {
-  const li = el('li');
-  const md = el('span', 'medal' + (a.ruim ? ' ruim' : ''), a.icone); md.setAttribute('aria-hidden', 'true');
-  const body = el('div'); body.style.minWidth = '0';
-  const who = el('div', 'who', a.p.nome + ' '); who.append(el('small', null, '· ' + a.valor));
-  body.append(el('div', 'pn' + (a.ruim ? ' ruim' : ''), a.titulo), who, el('p', 'jk', a.piada));
-  li.append(md, body); $('awards').append(li);
-}
-
-// Plantão (ticker): manchetes geradas só com números reais
-const manchetes = [];
-const manchete = (forte, resto) => manchetes.push([forte, resto]);
-if (pato) manchete(`${pato.nome} é eleito Pato do Mês`, ` com Rating Pateta ${fDec(pato.rating, 2)}`);
-for (const m of listaPartidas) {
-  const [a, b] = m.times; if (!b) continue;
-  const craque = m.todos.reduce((x, y) => (n(y.kills) > n(x.kills) ? y : x), m.todos[0]);
-  const outro = craque.time === a ? b : a;
-  if (craque.time.kills < outro.kills) manchete(`URGENTE: ${craque.name} faz ${craque.kills} kills e mesmo assim perde`, ` no somatório da partida #${m.id} (${craque.time.kills} x ${outro.kills})`);
-}
-const comDois = listaPartidas.filter((m) => m.times.length >= 2);
-const dif = (m) => Math.abs(m.times[0].kills - m.times[1].kills);
-if (comDois.length) {
-  const apertada = comDois.reduce((x, y) => (dif(y) < dif(x) ? y : x));
-  const lavada = comDois.reduce((x, y) => (dif(y) > dif(x) ? y : x));
-  const lado = (m) => { const [a, b] = m.times; return a.kills >= b.kills ? [a, b] : [b, a]; };
-  { const [v, p] = lado(apertada); manchete(`Final de unha na partida #${apertada.id}:`, ` ${v.nome} ${v.kills} x ${p.kills} ${p.nome} em kills`); }
-  if (lavada !== apertada) { const [v, p] = lado(lavada); manchete(`Atropelo na partida #${lavada.id}:`, ` ${v.nome} passa o rodo com ${v.kills} x ${p.kills} em kills`); }
-}
-const todasLinhas = listaPartidas.flatMap((m) => m.todos);
-if (todasLinhas.length) {
-  const rec = todasLinhas.reduce((x, y) => (n(y.kills) > n(x.kills) ? y : x));
-  manchete(`Recorde: ${rec.name} faz ${rec.kills} kills numa partida só`, ` (#${rec.matchid}) e pede música no Fantástico`);
-  const danoRec = todasLinhas.reduce((x, y) => (n(y.damage) > n(x.damage) ? y : x));
-  manchete(`${danoRec.name} causa ${fInt(n(danoRec.damage))} de dano na partida #${danoRec.matchid}`, ', farmácia do servidor fica sem curativo');
-  for (const r of todasLinhas) if (n(r.enemy5ks) > 0) manchete(`ACE! ${r.name} limpa um round inteiro sozinho`, ` na partida #${r.matchid}`);
-}
-if (saco) manchete(`${saco.nome} morre ${saco.deaths} vezes`, ' e o médico do servidor pede férias');
-if (cego && cego.flash) manchete(`${cego.nome} cega ${cego.flash} inimigos`, ' e a ótica do bairro bate recorde de vendas');
-if (fixos.length) {
-  const alf = pior(fixos, 'precisao');
-  manchete(`Investigação: só ${fDec(alf.precisao, 1)}% dos tiros de ${alf.nome} acertam alguém`, '; paredes pedem indenização');
-  const imã = melhor(fixos, 'hs_pct');
-  manchete(`${imã.nome} acerta a cabeça em ${fDec(imã.hs_pct, 1)}% das kills`, '; CPI da mira investiga');
-}
-if (totalTiros) manchete(`Servidor já disparou ${fInt(totalTiros)} tiros`, ` e só ${fDec(100 * totalAcertos / totalTiros, 1)}% acertaram alguém`);
-const fazLista = (oculta) => {
-  const ul = el('ul'); if (oculta) ul.setAttribute('aria-hidden', 'true');
-  for (const [forte, resto] of manchetes) { const li = el('li'); li.append(el('b', null, forte), resto); ul.append(li); }
-  return ul;
-};
-$('ticker').append(fazLista(false), fazLista(true));
 
 // Tabela do ranking
-const chip = (r) => el('span', 'chip ' + classeRating(r), fDec(r, 2));
 const colunas = [
   ['nome', null, 'l stk'], ['partidas', (p) => fInt(p.partidas)], ['kills', (p) => fInt(p.kills)],
   ['deaths', (p) => fInt(p.deaths)], ['assists', (p) => fInt(p.assists)],
@@ -563,103 +803,217 @@ const colunas = [
   ['kd', (p) => fDec(p.kd, 2), (p) => (p.kd >= 1 ? 'good' : 'bad')],
   ['dano_partida', (p) => fInt(Math.round(p.dano_partida))], ['hs_pct', (p) => fDec(p.hs_pct, 1)],
   ['entry_wins', (p) => fInt(p.entry_wins)], ['v1_wins', (p) => fInt(p.v1_wins)], ['multikills', (p) => fInt(p.multikills)],
-  ['flash', (p) => fInt(p.flash)], ['precisao', (p) => fDec(p.precisao, 1)], ['rating', null, 'rt'],
+  ['flash', (p) => fInt(p.flash)], ['precisao', (p) => fDec(p.precisao, 1)], ['rating', null, ''],
 ];
-let ordem = { k: 'rating', dir: -1 };
-function desenharRanking() {
-  const tb = document.querySelector('#tab-ranking tbody');
-  tb.replaceChildren();
-  const rows = [...ranking].sort((a, b) => ordem.k === 'nome' ? ordem.dir * a.nome.localeCompare(b.nome, 'pt-BR') : ordem.dir * (a[ordem.k] - b[ordem.k]) || b.kills - a.kills);
+function renderRanking() {
+  const { k, dir } = S.ordem;
+  for (const th of document.querySelectorAll('#tab-ranking th')) {
+    const b = th.querySelector('button');
+    if (b && b.dataset.k === k) th.setAttribute('aria-sort', dir === 1 ? 'ascending' : 'descending'); else th.removeAttribute('aria-sort');
+  }
+  const abaixo = (p) => (RANKING_MINIMO_NO_FIM && p.partidas < S.minP ? 1 : 0);
+  const rows = [...S.ranking].sort((a, b) => abaixo(a) - abaixo(b)
+    || (k === 'nome' ? dir * a.nome.localeCompare(b.nome, 'pt-BR') : dir * (a[k] - b[k]))
+    || b.kills - a.kills);
+  const tb = document.querySelector('#tab-ranking tbody'); tb.replaceChildren();
   rows.forEach((p, i) => {
-    const tr = el('tr', p.partidas < 3 ? 'poucas' : '');
+    const cls = [p.partidas < S.minP ? 'poucas' : '', i > 0 && abaixo(p) && !abaixo(rows[i - 1]) ? 'corte' : ''].join(' ').trim();
+    const tr = el('tr', cls);
     tr.append(el('td', 'pos l', String(i + 1)));
-    for (const [k, fmt, cls] of colunas) {
-      const td = el('td', typeof cls === 'function' ? cls(p) : cls || '');
-      if (k === 'nome') td.append(jogadorCel(p));
-      else if (k === 'rating') td.append(chip(p.rating));
+    for (const [chave, fmt, c] of colunas) {
+      const td = el('td', typeof c === 'function' ? c(p) : c || '');
+      if (chave === 'nome') td.append(jogadorCel(p));
+      else if (chave === 'rating') td.append(chip(p.rating));
       else td.textContent = fmt(p);
       tr.append(td);
     }
     tb.append(tr);
   });
-}
-document.querySelectorAll('#tab-ranking th button').forEach((b) => b.addEventListener('click', () => {
-  const k = b.dataset.k;
-  const padrao = k === 'nome' ? 1 : -1;
-  ordem = { k, dir: ordem.k === k ? -ordem.dir : padrao };
-  document.querySelectorAll('#tab-ranking th').forEach((th) => th.removeAttribute('aria-sort'));
-  b.parentElement.setAttribute('aria-sort', ordem.dir === 1 ? 'ascending' : 'descending');
-  desenharRanking();
-}));
-desenharRanking();
-
-// Termômetro do K/D
-const maxKd = Math.max(1.5, ...ranking.map((p) => p.kd));
-for (const p of [...ranking].sort((a, b) => b.kd - a.kd)) {
-  const row = el('div', 'bar');
-  const nome = el('span', 'n', p.nome + ' '); nome.append(el('small', null, `(${p.partidas})`)); nome.title = p.nome;
-  const track = el('div', 'track');
-  const fill = el('div', 'fill' + (p.kd >= 1 ? ' pos' : '')); fill.style.width = (100 * p.kd / maxKd) + '%';
-  const one = el('div', 'one'); one.style.left = (100 / maxKd) + '%';
-  track.append(fill, one);
-  row.append(nome, track, el('span', 'v ' + (p.kd >= 1 ? 'good' : 'bad'), fDec(p.kd, 2)));
-  row.setAttribute('role', 'img');
-  row.setAttribute('aria-label', `${p.nome}: K/D ${fDec(p.kd, 2)}, ${p.kills} kills e ${p.deaths} mortes em ${p.partidas} partidas`);
-  $('kd').append(row);
+  if (!rows.length) { const tr = el('tr'); const td = el('td', 'l', 'Nenhuma partida neste período.'); td.colSpan = colunas.length + 1; td.style.color = 'var(--muted)'; tr.append(td); tb.append(tr); }
+  $('ranking-nota').textContent = `* Jogou menos de ${S.minP} partidas no período: aparece na tabela${RANKING_MINIMO_NO_FIM ? ' (abaixo da linha tracejada)' : ''}, mas não concorre a destaque nem aos prêmios de média. Quem ficou só de espectador não entra na conta.`;
 }
 
-// Resultados
-const idPorNome = new Map(linhas.map((r) => [r.name, r.id]));
-for (const m of listaPartidas) {
-  const [a, b] = m.times;
-  const d = el('details', 'match');
-  const s = el('summary');
-  const ladoTime = (t, cls, outro) => {
-    const w = el('span', 'tm ' + cls + (outro && t.kills < outro.kills ? ' perde' : ''));
-    const lider = t.js[0];
-    const av = avatar(t.nome, idPorNome.get(t.nome) || lider.id);
-    const nome = el('span', 't', t.nome);
-    if (cls === 'a') w.append(nome, av); else w.append(av, nome);
-    return w;
-  };
-  const sc = el('span', 'sc');
-  sc.append(el('span', b && a.kills > b.kills ? 'w' : '', String(a.kills)), el('span', 'x', ':'), el('span', b && b.kills > a.kills ? 'w' : '', b ? String(b.kills) : '-'));
-  sc.setAttribute('aria-label', b ? `${a.kills} a ${b.kills} em kills` : `${a.kills} kills`);
-  const chev = el('span', 'chev', '›'); chev.setAttribute('aria-hidden', 'true');
-  s.append(el('span', 'mid', 'Partida #' + m.id), ladoTime(a, 'a', b), sc, b ? ladoTime(b, 'b', a) : el('span'), chev);
-  d.append(s);
+function renderKd() {
+  const box = $('kd'); box.replaceChildren();
+  const maxKd = Math.max(1.5, ...S.ranking.map((p) => p.kd));
+  for (const p of [...S.ranking].sort((a, b) => b.kd - a.kd)) {
+    const row = el('div', 'bar');
+    const nome = el('span', 'n', p.nome + ' '); nome.append(el('small', null, `(${p.partidas})`)); nome.title = p.nome;
+    const track = el('div', 'track');
+    const fill = el('div', 'fill' + (p.kd >= 1 ? ' pos' : '')); fill.style.width = (100 * p.kd / maxKd) + '%';
+    const one = el('div', 'one'); one.style.left = (100 / maxKd) + '%';
+    track.append(fill, one);
+    row.append(nome, track, el('span', 'v ' + (p.kd >= 1 ? 'good' : 'bad'), fDec(p.kd, 2)));
+    row.setAttribute('role', 'img');
+    row.setAttribute('aria-label', `${p.nome}: K/D ${fDec(p.kd, 2)}, ${p.kills} kills e ${p.deaths} mortes em ${p.partidas} partidas`);
+    box.append(row);
+  }
+  if (!S.ranking.length) box.append(miniVazio('span', 'Termômetro desligado: ninguém jogou.'));
+}
 
-  const craque = m.todos.reduce((x, y) => (n(y.kills) > n(x.kills) ? y : x), m.todos[0]);
-  const patoP = m.todos.reduce((x, y) => (y.rating > x.rating ? y : x), m.todos[0]);
-  const info = el('div', 'minfo');
-  const i1 = el('span', null, 'Mais kills: '); i1.append(el('b', null, craque.name), ` (${craque.kills})`);
-  const i2 = el('span', null, 'Pato da partida: '); i2.append(el('b', null, patoP.name), ` (Rating ${fDec(patoP.rating, 2)})`);
-  info.append(i1, i2);
-  d.append(info);
+function renderResultados(ps) {
+  const box = $('matches'); box.replaceChildren();
+  if (!ps.length) { box.append(vazio('Nenhuma partida', 'Nada jogado neste período. O servidor agradece o descanso.')); return; }
+  for (const m of ps) {
+    const [a, b] = m.times;
+    const d = el('details', 'match');
+    const s = el('summary');
+    const mid = el('span', 'mid');
+    mid.append(el('span', 'num', 'Partida #' + m.rotulo));
+    for (const txt of [nomeMapa(m.mapa), m.inicio ? fmtCurto(m.inicio) : null]) if (txt) mid.append(el('span', 'meta', txt));
+    if (!m.mapa || !m.temPlacar) mid.append(el('span', 'meta sem', !m.mapa && !m.temPlacar ? 'mapa/placar não registrados' : !m.mapa ? 'mapa não registrado' : 'placar não registrado'));
+    const ladoTime = (t, cls, lado) => {
+      const w = el('span', 'tm ' + cls + (m.vence && m.vence !== lado ? ' perde' : ''));
+      const dono = t.js.find((j) => j.nome === t.nome) || t.js[0];
+      const av = avatar(t.nome, dono ? dono.id : t.nome);
+      const nome = el('span', 't', t.nome);
+      if (cls === 'a') w.append(nome, av); else w.append(av, nome);
+      return w;
+    };
+    const sc = el('span', 'sc');
+    const clsPl = (lado) => (m.vence === 0 ? 'e' : m.vence === lado ? 'w' : '');
+    sc.append(el('span', clsPl(1), String(m.placar[0])), el('span', 'x', ':'), el('span', clsPl(2), String(m.placar[1])));
+    sc.setAttribute('aria-label', `${m.placar[0]} a ${m.placar[1]} ${m.temPlacar ? 'em rounds' : 'em kills'}`);
+    sc.title = m.temPlacar ? 'Placar em rounds' : 'Soma das kills de cada time';
+    const chev = el('span', 'chev', '›'); chev.setAttribute('aria-hidden', 'true');
+    s.append(mid, ladoTime(a, 'a', 1), sc, ladoTime(b, 'b', 2), chev);
+    d.append(s);
 
-  const tw = el('div', 'tw'); const t = el('table');
-  const th = el('thead'); const hr = el('tr');
-  const cab = [['Jogador', 'l stk'], ['K'], ['M'], ['A'], ['+/-'], ['Dano'], ['HS'], ['Entry'], ['Flash'], ['Rating']];
-  for (const [txt, cls] of cab) hr.append(el('th', cls || '', txt));
-  th.append(hr); t.append(th);
-  const tb = el('tbody');
-  for (const time of m.times) {
-    const tr = el('tr', 'thead-team'); const td = el('td', 'l', `${time.nome} · ${time.kills} kills`); td.colSpan = cab.length; tr.append(td); tb.append(tr);
-    for (const r of m.todos.filter((x) => x.time === time)) {
-      const row = el('tr');
-      const nomeTd = el('td', 'l stk'); const pl = el('span', 'pl'); pl.append(avatar(r.name, r.id), el('span', 'nm', r.name)); nomeTd.append(pl);
-      row.append(nomeTd);
-      for (const k of ['kills', 'deaths', 'assists']) row.append(el('td', '', fInt(n(r[k]))));
-      const sd = n(r.kills) - n(r.deaths); row.append(el('td', sd >= 0 ? 'good' : 'bad', fSaldo(sd)));
-      for (const k of ['damage', 'head_shot_kills', 'entry_wins', 'enemies_flashed']) row.append(el('td', '', fInt(n(r[k]))));
-      const rt = el('td'); rt.append(chip(r.rating)); row.append(rt);
-      tb.append(row);
+    const info = el('div', 'minfo');
+    const craque = m.js.reduce((x, y) => (num(y.kills) > num(x.kills) ? y : x));
+    const patoP = m.js.reduce((x, y) => (y.rating > x.rating ? y : x));
+    const i1 = el('span', null, 'Mais kills: '); i1.append(el('b', null, craque.nome), ` (${craque.kills})`);
+    const i2 = el('span', null, 'Pato da partida: '); i2.append(el('b', null, patoP.nome), ` (Rating ${fDec(patoP.rating, 2)})`);
+    info.append(i1, i2);
+    if (m.temPlacar) { const i3 = el('span', null, 'Kills: '); i3.append(el('b', null, `${a.kills} x ${b.kills}`)); info.append(i3); }
+    else info.append(el('span', null, 'Placar = soma das kills de cada time'));
+    if (m.inicio) info.append(el('span', null, 'Início: ' + fmtDataHora(m.inicio)));
+    d.append(info);
+
+    const tw = el('div', 'tw'); const t = el('table');
+    const th = el('thead'); const hr = el('tr');
+    const cab = [['Jogador', 'l stk'], ['K'], ['M'], ['A'], ['+/-'], ['Dano'], ['HS'], ['Entry'], ['Flash'], ['Rating']];
+    for (const [txt, cls] of cab) hr.append(el('th', cls || '', txt));
+    th.append(hr); t.append(th);
+    const tb = el('tbody');
+    for (const time of m.times) {
+      if (!time.js.length) continue;
+      const tr = el('tr', 'thead-team'); const td = el('td', 'l', `${time.nome} · ${time.kills} kills`); td.colSpan = cab.length; tr.append(td); tb.append(tr);
+      for (const r of time.js) {
+        const row = el('tr');
+        const nomeTd = el('td', 'l stk'); const pl = el('span', 'pl'); const nm = el('span'); nm.append(el('span', 'nm', r.nome)); pl.append(avatar(r.nome, r.id), nm); nomeTd.append(pl);
+        row.append(nomeTd);
+        for (const k of ['kills', 'deaths', 'assists']) row.append(el('td', '', fInt(num(r[k]))));
+        const sd = num(r.kills) - num(r.deaths); row.append(el('td', sd >= 0 ? 'good' : 'bad', fSaldo(sd)));
+        for (const k of ['damage', 'head_shot_kills', 'entry_wins', 'enemies_flashed']) row.append(el('td', '', fInt(num(r[k]))));
+        const rt = el('td'); rt.append(chip(r.rating)); row.append(rt);
+        tb.append(row);
+      }
+    }
+    t.append(tb); tw.append(t); d.append(tw);
+    box.append(d);
+  }
+  box.firstElementChild.open = true;
+}
+
+// ===== Plantão (ticker): manchetes geradas só com números reais =====
+function renderTicker(ps, info) {
+  const r = S.ranking; const man = [];
+  const manchete = (forte, resto) => man.push([forte, resto]);
+  const fixos = r.filter((p) => p.partidas >= info.minP);
+  const quando = info.chave ? ' da semana' : '';
+  if (fixos.length) { const pato = melhor(fixos, 'rating'); manchete(`${pato.nome} é eleito ${info.pato}`, ` com Rating Pateta ${fDec(pato.rating, 2)}`); }
+  for (const m of ps) {
+    if (!m.vence) continue;
+    const craque = m.js.reduce((x, y) => (num(y.kills) > num(x.kills) ? y : x));
+    const ladoC = craque.grupo.lado;
+    if (ladoC && ladoC !== m.vence) {
+      manchete(`URGENTE: ${craque.nome} faz ${craque.kills} kills e mesmo assim perde`, m.temPlacar
+        ? ` a partida #${m.rotulo} por ${m.placar[ladoC - 1]} x ${m.placar[2 - ladoC]}` + (m.mapa ? ` na ${nomeMapa(m.mapa)}` : '')
+        : ` no somatório da partida #${m.rotulo} (${m.placar[ladoC - 1]} x ${m.placar[2 - ladoC]})`);
     }
   }
-  t.append(tb); tw.append(t); d.append(tw);
-  $('matches').append(d);
+  // compara só partidas na mesma unidade: rounds quando houver, senão soma de kills
+  const decididas = ps.some((m) => m.vence && m.temPlacar) ? ps.filter((m) => m.vence && m.temPlacar) : ps.filter((m) => m.vence);
+  if (decididas.length) {
+    const dif = (m) => Math.abs(m.placar[0] - m.placar[1]);
+    const unid = (m) => (m.temPlacar ? '' : ' em kills');
+    const lado = (m) => (m.vence === 1 ? [m.times[0], m.times[1], m.placar[0], m.placar[1]] : [m.times[1], m.times[0], m.placar[1], m.placar[0]]);
+    const apertada = decididas.reduce((x, y) => (dif(y) < dif(x) ? y : x));
+    const lavada = decididas.reduce((x, y) => (dif(y) > dif(x) ? y : x));
+    if (dif(apertada) <= (apertada.temPlacar ? 3 : 5)) { const [v, p, pv, pp] = lado(apertada); manchete(`Final de unha na partida #${apertada.rotulo}:`, ` ${v.nome} ${pv} x ${pp} ${p.nome}${unid(apertada)}`); }
+    if (lavada !== apertada && dif(lavada) >= (lavada.temPlacar ? 6 : 15)) { const [v, , pv, pp] = lado(lavada); manchete(`Atropelo na partida #${lavada.rotulo}:`, ` ${v.nome} passa o rodo com ${pv} x ${pp}${unid(lavada)}`); }
+  }
+  const linhas = ps.flatMap((m) => m.js.map((j) => ({ ...j, rotulo: m.rotulo })));
+  if (linhas.length) {
+    const rec = linhas.reduce((x, y) => (num(y.kills) > num(x.kills) ? y : x));
+    manchete(`Recorde${quando}: ${rec.nome} faz ${rec.kills} kills numa partida só`, ` (#${rec.rotulo}) e pede música no Fantástico`);
+    const dr = linhas.reduce((x, y) => (num(y.damage) > num(x.damage) ? y : x));
+    manchete(`${dr.nome} causa ${fInt(num(dr.damage))} de dano na partida #${dr.rotulo}`, ', farmácia do servidor fica sem curativo');
+    for (const j of linhas) if (num(j.enemy5ks) > 0) manchete(`ACE! ${j.nome} limpa um round inteiro sozinho`, ` na partida #${j.rotulo}`);
+  }
+  if (r.length) {
+    const saco = melhor(r, 'deaths'); if (saco.deaths) manchete(`${saco.nome} morre ${saco.deaths} vezes`, ' e o médico do servidor pede férias');
+    const cego = melhor(r, 'flash'); if (cego.flash) manchete(`${cego.nome} cega ${cego.flash} inimigos`, ' e a ótica do bairro bate recorde de vendas');
+  }
+  const comTiro = fixos.filter((p) => p.tiros > 0);
+  if (comTiro.length >= 2) { const alf = pior(comTiro, 'precisao'); manchete(`Investigação: só ${fDec(alf.precisao, 1)}% dos tiros de ${alf.nome} acertam alguém`, '; paredes pedem indenização'); }
+  if (fixos.length) { const ima = melhor(fixos, 'hs_pct'); if (ima.hs_pct) manchete(`${ima.nome} acerta a cabeça em ${fDec(ima.hs_pct, 1)}% das kills`, '; CPI da mira investiga'); }
+  const tiros = r.reduce((s, p) => s + p.tiros, 0), acertos = r.reduce((s, p) => s + p.acertos, 0);
+  if (tiros) manchete(`Servidor disparou ${fInt(tiros)} tiros${quando}`, ` e só ${fDec(100 * acertos / tiros, 1)}% acertaram alguém`);
+  if (!man.length) {
+    manchete(`${info.nome}: nenhuma partida registrada`, '. O servidor está mais parado que bot no aquecimento');
+    manchete('Plantão sem notícia', ': os patos foram dormir cedo');
+  }
+  const fazLista = (oculta) => {
+    const ul = el('ul'); if (oculta) ul.setAttribute('aria-hidden', 'true');
+    for (const [forte, resto] of man) { const li = el('li'); li.append(el('b', null, forte), resto); ul.append(li); }
+    return ul;
+  };
+  const run = $('ticker'); run.classList.remove('parado');
+  run.style.animationDuration = Math.max(30, man.length * 8) + 's';
+  run.replaceChildren(fazLista(false), fazLista(true));
 }
-if (listaPartidas.length) $('matches').firstElementChild.open = true;
+
+// ===== Início =====
+function iniciar(dados) {
+  if (!dados || !Array.isArray(dados.partidas)) throw new Error('formato inesperado do data.json');
+  FUSO = dados.fuso || FUSO_PADRAO;
+  try { new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO }); } catch (e) { FUSO = FUSO_PADRAO; }
+  S.partidas = dados.partidas.map(prepararPartida).filter((m) => m.js.length).sort(ordemPartidas);
+  S.apelidos = calcularApelidos(agregar(S.partidas));
+  S.semanaAtual = semanaDe(new Date());
+  const atualizado = dados.gerado_em ? fmtDataHora(dados.gerado_em) : 'data desconhecida';
+  for (const s of document.querySelectorAll('.atualizado')) s.textContent = atualizado;
+  $('fonte').textContent = dados.fonte ? ` (${dados.fonte === 'mysql' ? 'banco do servidor' : 'arquivos CSV'})` : '';
+  renderSemana();
+  renderHall();
+  renderPeriodo();
+  $('estado').hidden = true;
+  $('conteudo').hidden = false;
+  $('filtro').hidden = false;
+}
+
+function mostrarErro(err) {
+  const box = $('estado'); box.replaceChildren(); box.className = 'estado erro'; box.setAttribute('role', 'alert');
+  box.append(el('b', null, 'Não deu para carregar os números'), el('span', null, 'O arquivo de dados (data.json) não respondeu ou veio quebrado. Tente recarregar a página daqui a pouco.'), el('code', null, String((err && err.message) || err)));
+  box.hidden = false; $('conteudo').hidden = true; $('filtro').hidden = true;
+  for (const s of document.querySelectorAll('.atualizado')) s.textContent = 'indisponível';
+  const ul = el('ul'); ul.append(el('li', null, 'Plantão fora do ar: sem dados, sem fofoca.'));
+  const run = $('ticker'); run.classList.add('parado'); run.replaceChildren(ul);
+}
+
+for (const b of document.querySelectorAll('.seg button')) b.addEventListener('click', () => { S.periodo = b.dataset.p; renderPeriodo(); });
+for (const b of document.querySelectorAll('#tab-ranking th button')) b.addEventListener('click', () => {
+  const k = b.dataset.k;
+  S.ordem = { k, dir: S.ordem.k === k ? -S.ordem.dir : (k === 'nome' ? 1 : -1) };
+  renderRanking();
+});
+
+fetch('data.json', { cache: 'no-store' })
+  .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status} ao buscar data.json`); return r.json(); })
+  .then(iniciar)
+  .catch(mostrarErro);
 </script>
 </body>
 </html>
