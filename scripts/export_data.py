@@ -97,6 +97,7 @@ def montar(mapas, jogadores_por_mapa, fonte):
             for c in CAMPOS:
                 item[c] = int(j.get(c) or 0)
             jogadores.append(item)
+        jogadores.sort(key=lambda x: (x["lado"], x["id"]))  # ordem fixa: evita publicar mudança à toa
         vencedor = nome_time(m.get("winner")) or None
         partidas.append({
             "matchid": int(m["matchid"]),
