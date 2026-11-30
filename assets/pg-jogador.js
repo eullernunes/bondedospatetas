@@ -1,11 +1,12 @@
-/* Perfil do jogador: cabeçalho, forma recente, troféus, melhor/pior partida, por mapa, histórico e companheiros. */
+/* Perfil do jogador: figurinha grande (holográfica se já foi Pato), números, forma,
+   álbum de troféus, melhor/pior partida, por mapa, histórico e companheiros. */
 Bonde.pagina({
   menu: 'jogadores',
   render(M, main) {
     const B = Bonde;
     const id = B.params().get('id') || '';
     const p = M.jogadores.get(id);
-    if (!p) throw new B.NaoEncontrado('Jogador não encontrado', `Ninguém com o código "${id}" passou pelo servidor. Ou é muito bom em se esconder.`, ['Ver todos os jogadores', 'jogadores.html']);
+    if (!p) throw new B.NaoEncontrado('Jogador não encontrado', `Ninguém com o código "${id}" passou pelo servidor. Confira o endereço ou procure no álbum.`, ['Ver o álbum de jogadores', 'jogadores.html']);
     B.titulo(p.nome);
     B.migalhas([['Início', 'index.html'], ['Jogadores', 'jogadores.html'], [p.nome]]);
 
@@ -14,44 +15,47 @@ Bonde.pagina({
     const hall = B.calcularHall(M);
     const trofeus = hall.porJogador.get(id) || [];
     const reis = B.reinados(M, id);
+    const jaFoiPato = trofeus.some((t) => t.premio.chave === 'pato');
 
-    main.append(cabecalho(), B.el('div', 'duas'));
-    const duas = main.lastChild;
-    duas.append(forma(), boxTrofeus());
-    main.append(melhorPior(), porMapa(), historico(), companheiros());
+    const duas = B.el('div', 'duas');
+    duas.append(forma(), melhorPior());
+    main.append(cabecalho(), boxTrofeus(), duas, porMapa(), historico(), companheiros());
 
     // ---------------------------------------------------------------
     function cabecalho() {
-      const box = B.el('section', 'box'); box.setAttribute('aria-label', 'Perfil');
-      const topo = B.el('div', 'perfil');
+      const s = B.el('section', 'perfil'); s.setAttribute('aria-labelledby', 'perfil-nome');
+      const fig = B.figurinha('div', '', id);
+      fig.append(B.avatar(p, 'xl'));
+      if (jaFoiPato) B.ativarHolo(fig);
       const info = B.el('div'); info.style.minWidth = '0';
-      info.append(B.el('h1', null, p.nome), B.el('div', 'ap', p.apelido));
-      const desde = p.primeira != null ? `Jogando desde ${B.fmtData(p.primeira)}` : 'Jogando desde a Pré-temporada';
-      const ult = p.ultima != null ? ` · última partida em ${B.fmtData(p.ultima)}` : '';
-      const vd = p.vitorias + p.derrotas ? ` · ${p.vitorias}V ${p.derrotas}D (${B.fPct(p.aproveitamento, 0)})` : '';
-      info.append(B.el('div', 'desde', desde + ult + vd));
+      const h1 = B.el('h1', null, p.nome); h1.id = 'perfil-nome';
+      info.append(h1, B.el('div', 'ap', p.apelido));
+      const desde = B.el('div', 'desde');
+      desde.append(B.el('span', null, p.primeira != null ? `Jogando desde ${B.fmtData(p.primeira)}` : 'Jogando desde a Pré-temporada'));
+      if (p.ultima != null) desde.append(B.el('span', null, `Última partida em ${B.fmtData(p.ultima)}`));
+      if (p.vitorias + p.derrotas) desde.append(B.el('span', null, `${p.vitorias} vitórias e ${p.derrotas} derrotas (${B.fPct(p.aproveitamento, 0)})`));
+      info.append(desde);
       const tit = B.el('div', 'titulos');
-      for (const x of reis) { const a = B.link(B.urlMapa(x.mapa), 'tag-p rei', '👑 Rei da ' + x.nome); tit.append(a); }
+      for (const x of reis) tit.append(B.link(B.urlMapa(x.mapa), 'selo rei', '👑 Rei da ' + x.nome));
       const reg = hall.placar.find((r) => r.id === id);
-      if (reg) for (const t of [...reg.por.values()].sort((a, b) => a.ruim - b.ruim || b.n - a.n)) tit.append(B.el('span', 'tag-p' + (t.ruim ? ' ruim' : ''), `${t.n}× ${t.titulo}`));
+      if (reg) for (const t of [...reg.por.values()].sort((a, b) => a.ruim - b.ruim || b.n - a.n)) tit.append(B.el('span', 'selo' + (t.ruim ? ' ruim' : ''), `${t.n}× ${t.titulo}`));
       if (tit.childNodes.length) info.append(tit);
-      topo.append(B.avatar(p, 'xl'), info);
-      box.append(topo);
 
-      const st = B.el('div', 'perfil-stats'); const g = B.el('div', 'stats');
-      const cel = (l, v, sub, c) => { const d = B.el('div', c || ''); d.append(B.el('span', null, l), B.el('b', null, v)); if (sub) d.append(B.el('small', null, sub)); g.append(d); };
+      const g = B.el('div', 'grade-num');
+      const cel = (l, v, sub, c) => { const d = B.el('div', c || ''); d.append(B.el('b', null, v), B.el('span', null, l)); if (sub) d.append(B.el('small', null, sub)); g.append(d); };
       cel('Rating', B.fDec(p.rating, 2), p.partidas < B.CONFIG.MIN_PARTIDAS_GERAL ? 'poucas partidas' : null, 'rt');
       cel('K/D', B.fDec(p.kd, 2), `${p.kills}-${p.deaths}`);
       cel('ADR', p.adr == null ? '—' : B.fDec(p.adr, 1), p.adr == null ? 'sem rounds registrados' : 'dano por round');
       cel('HS %', B.fDec(p.hs_pct, 1), `${p.hs} de ${p.kills}`);
       cel('Kills', B.fInt(p.kills), B.fDec(p.kills / p.partidas, 1) + ' por partida');
-      cel('Partidas', B.fInt(p.partidas), p.vitorias + p.derrotas ? `${p.vitorias}V ${p.derrotas}D` : null);
-      cel('Dano/partida', B.fInt(p.dano_partida));
+      cel('Partidas', B.fInt(p.partidas));
+      cel('Dano por partida', B.fInt(p.dano_partida));
       cel('Entry', B.fInt(p.entry_wins), p.entry_count ? `de ${p.entry_count} tentativas` : null);
       cel('Clutch 1v1', `${p.v1_wins}/${p.v1_count}`, p.v1_count ? B.fPct(100 * p.v1_wins / p.v1_count, 0) + ' vencidos' : 'nenhum disputado');
       cel('Precisão', B.fPct(p.precisao), `${B.fInt(p.tiros)} tiros`);
-      st.append(g); box.append(st);
-      return box;
+      info.append(g);
+      s.append(fig, info);
+      return s;
     }
 
     // ---------------------------------------------------------------
@@ -59,62 +63,65 @@ Bonde.pagina({
       const n = B.CONFIG.FORMA_PARTIDAS;
       const box = B.caixa('Forma', `Rating nas últimas ${Math.min(n, minhas.length)} partidas`);
       const ult = minhas.slice(0, n).reverse(); // da mais antiga para a mais recente
-      if (ult.length < 2) { box.append(B.el('p', 'mini-vazio', 'Precisa de pelo menos 2 partidas para desenhar a forma.')); return box; }
-      const W = 600, H = 190, topo = 22, base = 150, esq = 30;
+      if (ult.length < 2) { box.append(B.el('p', 'mini-vazio', 'A forma aparece depois da segunda partida.')); return box; }
+      const W = 560, H = 200, topo = 24, base = 150, esq = 34;
       const max = Math.max(1.25, ...ult.map((j) => j.rating)) * 1.12;
       const y = (r) => base - (base - topo) * (r / max);
-      const larg = (W - esq - 6) / ult.length;
+      const larg = (W - esq) / ult.length;
       const s = B.svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `Rating de ${p.nome} nas últimas ${ult.length} partidas: ` + ult.map((j) => B.fDec(j.rating, 2)).join(', ') });
-      // linha do 1,00 (média)
       s.append(B.svgEl('line', { class: 'eixo', x1: esq, x2: W, y1: y(1), y2: y(1) }));
-      s.append(B.svgEl('text', { class: 'rot', x: 0, y: y(1) + 3 }, '1,00'));
+      s.append(B.svgEl('text', { class: 'rot', x: 0, y: y(1) + 4 }, '1,00'));
       ult.forEach((j, i) => {
-        const x = esq + i * larg + larg * 0.18, w = larg * 0.64;
+        const w = Math.min(14, larg * 0.32), x = esq + i * larg + (larg - w) / 2;
         const a = B.svgEl('a', { href: B.urlPartida(j.m) });
         a.append(B.svgEl('title', {}, `Partida ${j.m.rotulo}: Rating ${B.fDec(j.rating, 2)} (${j.kills}-${j.deaths})`));
-        a.append(B.svgEl('rect', { class: 'bar-' + B.classeRating(j.rating), x, y: y(j.rating), width: w, height: Math.max(1, base - y(j.rating)), rx: 2 }));
-        a.append(B.svgEl('text', { class: 'val', x: x + w / 2, y: y(j.rating) - 5, 'text-anchor': 'middle' }, B.fDec(j.rating, 2)));
-        a.append(B.svgEl('text', { class: 'rot', x: x + w / 2, y: base + 17, 'text-anchor': 'middle' }, j.m.t != null ? B.fmtCurto(j.m.t) : j.m.rotulo));
+        a.append(B.svgEl('rect', { x: esq + i * larg, y: topo - 20, width: larg, height: H - topo + 20, fill: 'transparent' }));
+        a.append(B.svgEl('rect', { class: 'bar-' + B.classeRating(j.rating), x, y: y(j.rating), width: w, height: Math.max(2, base - y(j.rating)), rx: w / 2 }));
+        a.append(B.svgEl('text', { class: 'val', x: x + w / 2, y: y(j.rating) - 7, 'text-anchor': 'middle' }, B.fDec(j.rating, 2)));
+        a.append(B.svgEl('text', { class: 'rot', x: x + w / 2, y: base + 20, 'text-anchor': 'middle' }, j.m.t != null ? B.fmtCurto(j.m.t) : j.m.rotulo));
         const res = j.venceu === true ? 'V' : j.venceu === false ? 'D' : '';
-        if (res) a.append(B.svgEl('text', { class: 'rot', x: x + w / 2, y: base + 32, 'text-anchor': 'middle' }, res));
+        if (res) a.append(B.svgEl('text', { class: 'rot', x: x + w / 2, y: base + 38, 'text-anchor': 'middle' }, res));
         s.append(a);
       });
       const f = B.el('div', 'forma'); f.append(s);
-      box.append(f, B.el('p', 'note', 'Cada barra é uma partida (clique para abrir). Verde acima de 1,10, vermelho abaixo de 0,90. V/D: vitória ou derrota.'));
+      box.append(f, B.el('p', 'note', 'Cada barra é uma partida; toque para abrir. A linha tracejada é a média (1,00). V e D: vitória e derrota.'));
       return box;
     }
 
     // ---------------------------------------------------------------
     function boxTrofeus() {
-      const box = B.caixa('Troféus do Bonde', B.link('premios.html#hall', 'sub', 'Hall da Fama ›'));
-      if (!trofeus.length && !reis.length) { box.append(B.el('p', 'mini-vazio', 'Nenhum troféu ainda. O Hall da Fama está de portas abertas.')); return box; }
-      const ul = B.el('ul', 'trof-sem');
-      if (reis.length) {
-        const li = B.el('li'); const tags = B.el('span', 'tags');
-        for (const x of reis) tags.append(B.link(B.urlMapa(x.mapa), 'tag-p rei', `👑 Rei da ${x.nome} (Rating ${B.fDec(x.rei.rating, 2)})`));
-        li.append(B.el('span', 'sem', 'Títulos de mapa'), tags); ul.append(li);
+      const box = B.caixa('Troféus', B.link('premios.html#hall', 'sub', 'Hall da Fama'));
+      if (!trofeus.length && !reis.length) { box.append(B.el('p', 'mini-vazio', 'Nenhum troféu ainda. Uma boa semana no servidor resolve isso.')); return box; }
+      const album = B.el('div', 'album-trof');
+      for (const x of reis) {
+        const f = B.figurinha('a', 'mini rei', id + x.mapa); f.href = B.urlMapa(x.mapa);
+        f.append(B.el('span', 'icone', '👑'), B.el('span', 'titulo', 'Rei da ' + x.nome), B.el('span', 'quando', `Rating ${B.fDec(x.rei.rating, 2)} no mapa`));
+        album.append(f);
       }
-      const porSemana = new Map();
-      for (const t of trofeus) { if (!porSemana.has(t.semana)) porSemana.set(t.semana, []); porSemana.get(t.semana).push(t.premio); }
-      for (const [k, lista] of porSemana) {
-        const li = B.el('li'); const tags = B.el('span', 'tags');
-        for (const a of lista.sort((x, y) => x.ruim - y.ruim)) { const t = B.el('span', 'tag-p' + (a.ruim ? ' ruim' : ''), `${a.icone} ${a.titulo}`); t.title = `${a.valor}. ${a.piada}`; tags.append(t); }
-        li.append(B.el('span', 'sem', B.rotuloSemana(k, true)), tags); ul.append(li);
+      for (const t of trofeus) {
+        const a = t.premio;
+        const f = B.figurinha('div', 'mini' + (a.ruim ? ' ruim' : '') + (a.chave === 'cegos' ? ' flash' : ''), id + t.semana + a.chave);
+        f.title = `${a.valor}. ${a.piada}`;
+        f.append(B.medalha(a), B.el('span', 'titulo', a.titulo), B.el('span', 'quando', t.semana === B.PRE ? 'Pré-temporada' : B.intervaloSemana(t.semana)));
+        if (a.ruim) f.append(B.el('span', 'carimbo', 'zoeira'));
+        album.append(f);
       }
-      box.append(ul);
+      box.append(album);
       return box;
     }
 
     // ---------------------------------------------------------------
     function melhorPior() {
       const box = B.caixa('Melhor e pior partida', 'pelo Rating da partida');
-      const g = B.el('div', 'mp-card');
+      const g = B.el('div', 'mp-card'); g.style.gridTemplateColumns = 'minmax(0,1fr)';
       const cartao = (lbl, j, ruim, piadas) => {
         const a = B.link(B.urlPartida(j.m), ruim ? 'ruim' : '');
         const [t1, t2] = j.m.times;
-        a.append(B.el('span', 'lbl', lbl), B.el('span', 'grande', `Rating ${B.fDec(j.rating, 2)} · ${j.kills}-${j.deaths}`),
-          B.el('span', 'sub', `Partida ${j.m.rotulo}: ${t1.nome} ${j.m.placar[0]} x ${j.m.placar[1]} ${t2.nome}${j.m.mapa ? ' · ' + B.nomeMapa(j.m.mapa) : ''}${j.m.t != null ? ' · ' + B.fmtData(j.m.t) : ''}`),
-          B.el('span', 'jk', B.escolher(piadas, id + '|' + j.m.chave)));
+        const sub = [`Partida ${j.m.rotulo}: ${t1.nome} ${j.m.placar[0]} x ${j.m.placar[1]} ${t2.nome}`];
+        if (j.m.mapa) sub.push(`na ${B.nomeMapa(j.m.mapa)}`);
+        if (j.m.t != null) sub.push(`em ${B.fmtData(j.m.t)}`);
+        a.append(B.el('span', 'lbl', lbl), B.el('span', 'grande', `Rating ${B.fDec(j.rating, 2)}, ${j.kills}-${j.deaths}`),
+          B.el('span', 'sub', sub.join(' ')), B.el('span', 'jk', B.escolher(piadas, id + '|' + j.m.chave)));
         g.append(a);
       };
       const melhor = B.topo(minhas, 'rating');
@@ -122,7 +129,7 @@ Bonde.pagina({
       if (minhas.length >= 2) {
         const pior = minhas.reduce((a, b) => (b.rating < a.rating ? b : a));
         cartao('Pior partida', pior, true, ['Dia de folga da mira.', 'O mouse estava sem pilha, certeza.', 'Até o pato do avatar ficou com vergonha.', 'Jogou de olho fechado pra dar chance aos outros.', 'A culpa foi do ping. Sempre é.']);
-      } else g.append(B.el('div', 'sub', 'Só uma partida: a pior ainda está por vir.'));
+      } else g.append(B.el('div', 'sub', 'Só uma partida até agora: a pior ainda está por vir.'));
       box.append(g);
       return box;
     }
@@ -131,7 +138,7 @@ Bonde.pagina({
     function porMapa() {
       const box = B.caixa('Por mapa');
       const mapas = [...new Set(ps.filter((m) => m.mapa).map((m) => m.mapa))];
-      if (!mapas.length) { box.append(B.el('p', 'mini-vazio', 'Ainda sem mapas registrados para este jogador.')); return box; }
+      if (!mapas.length) { box.append(B.el('p', 'mini-vazio', 'Ainda sem mapas registrados. A tabela aparece quando o servidor começar a gravar o mapa de cada partida.')); return box; }
       const linhas = mapas.map((mapa) => {
         const pm = ps.filter((m) => m.mapa === mapa);
         const ag = B.agregar(pm).find((x) => x.id === id);
@@ -140,9 +147,9 @@ Bonde.pagina({
       const comAdr = linhas.some((x) => x.adr != null);
       const cols = [
         { k: 'nomeMapa', rotulo: 'Mapa', cls: 'l', valor: (x) => x.nomeMapa, render: (x) => B.link(B.urlMapa(x.mapa), null, x.nomeMapa) },
-        { k: 'partidas', rotulo: 'P', titulo: 'Partidas' },
+        { k: 'partidas', rotulo: 'Partidas' },
         { k: 'vitorias', rotulo: 'V-D', render: (x) => `${x.vitorias}-${x.derrotas}` },
-        { k: 'aproveitamento', rotulo: 'Vit. %', render: (x) => (x.aproveitamento == null ? '—' : B.fPct(x.aproveitamento, 0)) },
+        { k: 'aproveitamento', rotulo: 'Vitórias', render: (x) => (x.aproveitamento == null ? '—' : B.fPct(x.aproveitamento, 0)) },
         { k: 'kd', rotulo: 'K/D', render: (x) => B.fDec(x.kd, 2), classe: (x) => (x.kd >= 1 ? 'good' : 'bad') },
       ];
       if (comAdr) cols.push({ k: 'adr', rotulo: 'ADR', render: (x) => (x.adr == null ? '—' : B.fDec(x.adr, 1)) });
@@ -153,11 +160,11 @@ Bonde.pagina({
         const mal = elegiveis.reduce((a, b) => (b.rating < a.rating ? b : a));
         const bom = elegiveis.reduce((a, b) => (b.rating > a.rating ? b : a));
         const pm = B.el('p', 'maldito');
-        pm.append(B.el('b', null, '☠ Mapa maldito'), `${mal.nomeMapa}: Rating ${B.fDec(mal.rating, 2)} em ${B.plural(mal.partidas, 'partida', 'partidas')}. `,
+        pm.append(B.el('b', null, '☠ Mapa maldito:'), `${mal.nomeMapa}, com Rating ${B.fDec(mal.rating, 2)} em ${B.plural(mal.partidas, 'partida', 'partidas')}. `,
           B.escolher(['Benzedeira já foi chamada.', 'Ele jura que o mapa é bugado.', 'Quando sorteia esse mapa, ele lembra que tem compromisso.', 'Relação complicada: ele ama, o mapa não.'], id + mal.mapa),
-          ` Mapa do coração: ${bom.nomeMapa} (Rating ${B.fDec(bom.rating, 2)}).`);
+          ` O mapa do coração é a ${bom.nomeMapa} (Rating ${B.fDec(bom.rating, 2)}).`);
         box.append(pm);
-      } else box.append(B.el('p', 'note', `O "Mapa maldito" aparece quando ele tiver ${B.CONFIG.MIN_PARTIDAS_MAPA_MALDITO}+ partidas em pelo menos dois mapas.`));
+      } else box.append(B.el('p', 'note', `O mapa maldito aparece quando ele tiver ${B.CONFIG.MIN_PARTIDAS_MAPA_MALDITO} partidas ou mais em pelo menos dois mapas.`));
       return box;
     }
 
@@ -166,15 +173,15 @@ Bonde.pagina({
       const box = B.caixa('Histórico de partidas', B.plural(minhas.length, 'partida', 'partidas'));
       const comAdr = minhas.some((j) => j.adr != null);
       const cols = [
-        { k: 't', rotulo: 'Data', cls: 'l', valor: (j) => j.m.t ?? -j.m.matchid * 1e-9 - 1, render: (j) => (j.m.t != null ? B.fmtData(j.m.t) : 'sem data') },
+        { k: 't', rotulo: 'Data', cls: 'l', valor: (j) => j.m.t ?? -j.m.matchid * 1e-9 - 1, render: (j) => (j.m.t != null ? B.fmtData(j.m.t) : 'Sem data') },
         { k: 'partida', rotulo: 'Partida', cls: 'l', sort: false, render: (j) => B.link(B.urlPartida(j.m), null, j.m.rotulo) },
         { k: 'mapa', rotulo: 'Mapa', cls: 'l', valor: (j) => j.m.mapa || '', render: (j) => (j.m.mapa ? B.link(B.urlMapa(j.m.mapa), null, B.nomeMapa(j.m.mapa)) : '—') },
         { k: 'time', rotulo: 'Time', cls: 'l', valor: (j) => j.grupo.nome, render: (j) => j.grupo.nome },
         { k: 'placar', rotulo: 'Placar', titulo: 'Placar do time dele primeiro', sort: false, render: (j) => {
           const meu = j.grupo.lado === 2 ? 1 : 0;
-          return `${j.m.placar[meu]} x ${j.m.placar[1 - meu]}${j.m.temPlacar ? '' : ' k'}`;
+          return `${j.m.placar[meu]} x ${j.m.placar[1 - meu]}${j.m.temPlacar ? '' : ' (kills)'}`;
         } },
-        { k: 'venceu', rotulo: 'Res.', cls: 'c', valor: (j) => (j.venceu === true ? 1 : j.venceu === false ? 0 : 0.5), render: (j) => {
+        { k: 'venceu', rotulo: 'Resultado', cls: 'c', valor: (j) => (j.venceu === true ? 1 : j.venceu === false ? 0 : 0.5), render: (j) => {
           const s = B.el('span', 'vd ' + (j.venceu === true ? 'v' : j.venceu === false ? 'd' : 'e'), j.venceu === true ? 'V' : j.venceu === false ? 'D' : '–');
           s.title = j.venceu === true ? 'Vitória' : j.venceu === false ? 'Derrota' : 'Empate'; return s;
         } },
@@ -184,7 +191,6 @@ Bonde.pagina({
       if (comAdr) cols.push({ k: 'adr', rotulo: 'ADR', render: (j) => (j.adr == null ? '—' : B.fDec(j.adr, 1)) });
       cols.push({ k: 'rating', rotulo: 'Rating', render: (j) => B.chip(j.rating) });
       box.append(B.tabela(cols, { linhas: minhas, ordem: { k: 't', dir: -1 } }));
-      if (minhas.some((j) => !j.m.temPlacar)) box.append(B.el('p', 'note', '"k" no placar: soma das kills de cada time, porque o placar de rounds não foi registrado.'));
       return box;
     }
 
@@ -200,7 +206,7 @@ Bonde.pagina({
       }
       const lista = [...por.values()].map((r) => Object.assign(r, { apr: r.v + r.d ? 100 * r.v / (r.v + r.d) : null }))
         .sort((a, b) => b.juntos - a.juntos || (b.apr ?? -1) - (a.apr ?? -1)).slice(0, 8);
-      if (!lista.length) { box.append(B.el('p', 'mini-vazio', 'Sempre jogou sozinho. Lobo solitário (ou pato).')); return box; }
+      if (!lista.length) { box.append(B.el('p', 'mini-vazio', 'Sempre jogou sozinho. Lobo solitário, ou pato.')); return box; }
       box.append(B.tabela([
         { k: 'nome', rotulo: 'Companheiro', cls: 'l', valor: (r) => r.nome, render: (r) => B.linkJogador(r, { apelido: true }) },
         { k: 'juntos', rotulo: 'Partidas juntos' },

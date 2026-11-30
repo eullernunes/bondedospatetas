@@ -1,5 +1,5 @@
 /* =====================================================================
-   bonde.js · núcleo compartilhado do site Bonde dos Patetas
+   bonde.js: núcleo compartilhado do site Bonde dos Patetas
    ---------------------------------------------------------------------
    Todas as páginas carregam este arquivo e depois um script próprio
    (assets/pg-*.js) que chama Bonde.pagina({ menu, render }).
@@ -469,7 +469,7 @@
   // ===================================================================
   // 8. Componentes de interface
   // ===================================================================
-  const CORES_AVATAR = ['#ffc53d', '#ff8f4d', '#6fd3c3', '#a991ff', '#ff7fa8', '#8fd16a', '#6fb2ff', '#e0c9a0'];
+  const CORES_AVATAR = ['#F2B11B', '#FF9A5C', '#6FD3C3', '#A991FF', '#FF8FB5', '#8FD16A', '#7FB2FF', '#E6CFA3'];
   function iniciais(nome) {
     const partes = String(nome).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
     const s = partes.length >= 2 ? partes[0][0] + partes[1][0] : (partes[0] || '?').slice(0, 2);
@@ -501,7 +501,8 @@
 
   /**
    * Avatar de jogador: um pato estilizado com as iniciais, na cor fixa do id.
-   * tam: 'sm' (só iniciais e bico), 'md', 'lg', 'xl'. semFoto: não tenta fotos/<id>.jpg (usado para times).
+   * tam: 'sm' (só iniciais e bico), 'md', 'lg', 'xl' (ocupa a largura da figurinha).
+   * semFoto: não tenta fotos/<id>.jpg (usado para times sem "capitão").
    */
   function avatar(j, tam = 'sm', semFoto = false) {
     const caixa = el('span', 'av av-' + tam);
@@ -523,6 +524,37 @@
     return caixa;
   }
 
+  /** Rotação fixa por id, de -2° a 2°, para as figurinhas não ficarem todas retas. */
+  const rotDe = (id) => ((hashStr('rot|' + id) % 9) - 4) * 0.5;
+  /** Figurinha: borda branca grossa, sombra chapada e rotação fixa. tag 'a' vira link. */
+  function figurinha(tag, cls, id) {
+    const f = el(tag, 'fig' + (cls ? ' ' + cls : ''));
+    f.style.setProperty('--rot', rotDe(id) + 'deg');
+    return f;
+  }
+  /**
+   * Figurinha holográfica: brilho iridescente parado; com ponteiro (e sem
+   * "reduzir movimento"), o brilho segue o mouse com um tilt 3D sutil.
+   */
+  function ativarHolo(f) {
+    f.classList.add('holo');
+    if (!window.matchMedia || !matchMedia('(prefers-reduced-motion: no-preference) and (hover: hover)').matches) return;
+    f.addEventListener('pointermove', (e) => {
+      const r = f.getBoundingClientRect();
+      const x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+      const y = Math.min(1, Math.max(0, (e.clientY - r.top) / r.height));
+      f.style.setProperty('--mx', (x * 100).toFixed(1) + '%');
+      f.style.setProperty('--my', (y * 100).toFixed(1) + '%');
+      f.style.setProperty('--ry', ((x - 0.5) * 14).toFixed(2) + 'deg');
+      f.style.setProperty('--rx', ((0.5 - y) * 14).toFixed(2) + 'deg');
+      f.classList.add('ativo');
+    });
+    f.addEventListener('pointerleave', () => {
+      f.classList.remove('ativo');
+      for (const k of ['--mx', '--my', '--rx', '--ry']) f.style.removeProperty(k);
+    });
+  }
+
   /** Link para o perfil: avatar + nome (+ apelido). */
   function linkJogador(j, opts = {}) {
     const a = link(urlJogador(j.id), 'pl');
@@ -538,71 +570,111 @@
     return dono ? avatar(dono, tam) : avatar({ id: 'time:' + t.nome, nome: t.nome }, tam, true);
   }
   const chip = (r) => el('span', 'chip ' + classeRating(r), fDec(r, 2));
-  function medalha(a, sm) { const m = el('span', 'medal' + (a.ruim ? ' ruim' : '') + (sm ? ' sm' : ''), a.icone); m.setAttribute('aria-hidden', 'true'); return m; }
+  /** Ícone redondo de um prêmio (vermelho nos troféus de zoeira). */
+  function medalha(a) { const m = el('span', 'icone' + (a.ruim ? ' ruim' : ''), a.icone); m.setAttribute('aria-hidden', 'true'); return m; }
   function vazio(titulo, texto, extra) { const d = el('div', 'vazio'); d.append(el('b', null, titulo), el('span', null, texto)); if (extra) d.append(extra); return d; }
   let contadorCaixas = 0;
-  /** Caixa com cabeçalho. Devolve a <section>; o conteúdo vai depois do cabeçalho. */
+  /**
+   * Seção com título e régua fina (sem caixa em volta). Devolve a <section>;
+   * o conteúdo vai depois do cabeçalho. opts: { id, cls, hcls }.
+   */
   function caixa(titulo, sub, opts = {}) {
-    const s = el('section', 'box' + (opts.cls ? ' ' + opts.cls : ''));
+    const s = el('section', 'secao' + (opts.cls ? ' ' + opts.cls : ''));
     if (opts.id) s.id = opts.id;
-    const h = el('div', 'box-h'); const h2 = el('h2', null, titulo);
+    const h = el('div', 'secao-h' + (opts.hcls ? ' ' + opts.hcls : '')); const h2 = el('h2', null, titulo);
     h2.id = 'cx-' + (++contadorCaixas); s.setAttribute('aria-labelledby', h2.id);
     h.append(h2);
     if (sub) h.append(typeof sub === 'string' ? el('span', 'sub', sub) : sub);
     s.append(h);
     return s;
   }
+  /** Placar compacto (linha de partida). Perdedor em cinza. */
   function placarEl(m) {
     const sc = el('span', 'sc' + (m.temPlacar ? '' : ' kills'));
-    const cls = (lado) => (m.vence === 0 ? 'e' : m.vence === lado ? 'w' : '');
+    const cls = (lado) => (m.vence && m.vence !== lado ? 'l' : '');
     sc.append(el('span', cls(1), String(m.placar[0])), el('span', 'x', ':'), el('span', cls(2), String(m.placar[1])));
-    sc.title = m.temPlacar ? 'Placar em rounds' : 'Soma das kills de cada time (placar de rounds não registrado)';
     return sc;
   }
-  /** Linha de resultado (link para a partida): quando · time A · placar · time B · mapa. */
+  /** Barra de rounds: N marcadores azuis (time 1, CT) e N dourados (time 2, TR). Sem placar, null. */
+  function pips(m, grande) {
+    if (!m.temPlacar) return null;
+    const d = el('span', 'pips' + (grande ? ' grande' : ''));
+    d.setAttribute('aria-hidden', 'true');
+    for (let i = 0; i < m.placar[0]; i++) d.append(el('i', 'p1'));
+    d.append(el('i', 'meio'));
+    for (let i = 0; i < m.placar[1]; i++) d.append(el('i', 'p2'));
+    return d;
+  }
+  /** Linha de partida (link): time 1 (CT) · placar · time 2 (TR), mapa e data; pips embaixo. */
   function linhaResultado(m, opts = {}) {
     const a = link(urlPartida(m), 'rrow');
     const [t1, t2] = m.times;
-    const q = el('span', 'quando'); q.append(el('b', null, 'Partida ' + m.rotulo));
-    q.append(el('span', null, m.t != null ? (opts.soHora ? fmtHora(m.t) : `${fmtCurto(m.t)} · ${fmtHora(m.t)}`) : 'sem data'));
     const lado = (t, cls, n) => {
       const w = el('span', 'tm ' + cls + (m.vence && m.vence !== n ? ' perde' : ''));
-      const nome = el('span', 't', t.nome); const av = avatarTime(t);
-      if (cls === 'a') w.append(nome, av); else w.append(av, nome);
+      const nome = el('span', 't', t.nome); const av = avatarTime(t); const barra = el('i', 'lado');
+      if (cls === 'a') w.append(nome, av, barra); else w.append(barra, av, nome);
       return w;
     };
-    const mp = el('span', 'mp' + (m.mapa ? '' : ' sem'), m.mapa ? nomeMapa(m.mapa) : (m.temPlacar ? 'mapa não registrado' : 'mapa/placar não registrados'));
-    a.append(q, lado(t1, 'a', 1), placarEl(m), lado(t2, 'b', 2), mp);
+    const mp = el('span', 'mp');
+    if (m.mapa) { const l = el('span', 'mapa'); const sw = el('i', 'capa capa-' + m.mapa); l.append(sw, nomeMapa(m.mapa)); mp.append(l); }
+    else mp.append(el('span', 'sem', m.temPlacar ? 'Mapa não registrado' : 'Mapa e placar não registrados'));
+    mp.append(el('span', 'quando', m.t != null ? (opts.soHora ? fmtHora(m.t) : `${fmtCurto(m.t)}, ${fmtHora(m.t)}`) : 'Sem data'));
+    if (!m.temPlacar) mp.append(el('span', 'unid', 'Placar em kills'));
+    a.append(lado(t1, 'a', 1), placarEl(m), lado(t2, 'b', 2), mp);
+    const p = pips(m); if (p) a.append(p);
     a.setAttribute('aria-label', `Partida ${m.rotulo}: ${t1.nome} ${m.placar[0]} a ${m.placar[1]} ${t2.nome}${m.temPlacar ? '' : ' em kills'}${m.mapa ? ', ' + nomeMapa(m.mapa) : ''}`);
     return a;
   }
-  /** Lista de resultados, opcionalmente agrupada por dia. */
+  /** Lista de partidas, opcionalmente agrupada por dia. */
   function listaResultados(ps, opts = {}) {
     const lista = el('div', 'rlist');
     let diaAtual;
     for (const m of ps) {
       if (opts.porDia) {
         const d = m.dia || PRE;
-        if (d !== diaAtual) { diaAtual = d; lista.append(el('div', 'dia-h', d === PRE ? 'Sem data · Pré-temporada' : rotuloDia(d))); }
+        if (d !== diaAtual) {
+          diaAtual = d;
+          const txt = d === PRE ? 'Sem data (Pré-temporada)' : rotuloDia(d);
+          lista.append(el('h3', 'dia-h', txt.charAt(0).toUpperCase() + txt.slice(1)));
+        }
       }
       lista.append(linhaResultado(m, { soHora: opts.porDia }));
     }
     return lista;
   }
+  /**
+   * Pílulas de filtro (um grupo de botões com aria-pressed).
+   * opcoes: [[valor, texto]]. Devolve { el, definir(valor) }.
+   */
+  function pilulas(rotulo, opcoes, valor, aoMudar) {
+    const linha = el('div', 'filtro-linha');
+    const r = el('span', 'rotulo', rotulo); r.id = 'pl-' + (++contadorCaixas);
+    const g = el('div', 'pilulas'); g.setAttribute('role', 'group'); g.setAttribute('aria-labelledby', r.id);
+    const marcar = (v) => { for (const b of g.children) b.setAttribute('aria-pressed', String(b.dataset.v === v)); };
+    for (const [v, t] of opcoes) {
+      const b = el('button', null, t); b.type = 'button'; b.dataset.v = v;
+      b.addEventListener('click', () => { marcar(v); aoMudar(v); });
+      g.append(b);
+    }
+    marcar(valor);
+    linha.append(r, g);
+    return { el: linha, definir: marcar };
+  }
 
   /**
    * Tabela ordenável genérica.
    * colunas: [{ k, rotulo, titulo?, cls?, sort? (padrão true), valor?(p), render?(p) -> texto|Node, classe?(p) }]
-   * opts: { linhas, ordem: {k, dir}, abaixo?(p) -> bool (vai para o fim), numerar?, classeLinha?(p), vazio? }
+   * opts: { linhas, ordem: {k, dir}, abaixo?(p) -> bool (vai para o fim), numerar?, classeLinha?(p), vazio?, cls? (do container), tabCls? (da tabela) }
    */
   function tabela(colunas, opts) {
-    const tw = el('div', 'tw'); const t = el('table'); const thead = el('thead'); const hr = el('tr');
+    const tw = el('div', 'tw' + (opts.cls ? ' ' + opts.cls : '')); const t = el('table', opts.tabCls || ''); const thead = el('thead'); const hr = el('tr');
     const tb = el('tbody');
     let ordem = opts.ordem || null;
     if (opts.numerar) hr.append(el('th', 'l', '#'));
     const ths = [];
     for (const c of colunas) {
       const th = el('th', c.cls || '');
+      th.scope = 'col';
       if (opts.ordem && c.sort !== false) {
         const b = el('button', null, c.rotulo); b.type = 'button'; if (c.titulo) b.title = c.titulo;
         b.addEventListener('click', () => {
@@ -616,7 +688,7 @@
     const valor = (c, p) => (c.valor ? c.valor(p) : p[c.k]);
     function desenhar() {
       for (const [c, th] of ths) { if (ordem && c.k === ordem.k) th.setAttribute('aria-sort', ordem.dir === 1 ? 'ascending' : 'descending'); else th.removeAttribute('aria-sort'); }
-      let linhas = [...opts.linhas];
+      const linhas = [...opts.linhas];
       if (ordem) {
         const col = colunas.find((c) => c.k === ordem.k) || { k: ordem.k };
         const ab = (p) => (opts.abaixo && opts.abaixo(p) ? 1 : 0);
@@ -652,7 +724,7 @@
       { k: 'nome', rotulo: 'Jogador', cls: 'l stk', valor: (p) => p.nome, render: (p) => linkJogador(p, { apelido: true }) },
       { k: 'partidas', rotulo: 'P', titulo: 'Partidas jogadas', render: (p) => fInt(p.partidas) },
       { k: 'vitorias', rotulo: 'V-D', titulo: 'Vitórias e derrotas', render: (p) => `${p.vitorias}-${p.derrotas}` },
-      { k: 'kills', rotulo: 'K', render: (p) => fInt(p.kills) },
+      { k: 'kills', rotulo: 'K', titulo: 'Kills', render: (p) => fInt(p.kills) },
       { k: 'deaths', rotulo: 'M', titulo: 'Mortes', render: (p) => fInt(p.deaths) },
       { k: 'assists', rotulo: 'A', titulo: 'Assistências', render: (p) => fInt(p.assists) },
       { k: 'saldo', rotulo: '+/-', titulo: 'Kills menos mortes', render: (p) => fSaldo(p.saldo), classe: (p) => (p.saldo >= 0 ? 'good' : 'bad') },
@@ -672,36 +744,39 @@
     return cols;
   }
 
-  /** Bloco "Prêmios da Semana" (início e prêmios), com o fallback da semana anterior. */
+  /** Figurinha de um prêmio (fileira "Troféus da semana"). */
+  function figurinhaPremio(a, semente) {
+    const f = figurinha('div', 'premio' + (a.ruim ? ' ruim' : '') + (a.chave === 'cegos' ? ' flash' : ''), semente + a.chave);
+    const cab = el('div', 'cab'); cab.style.cssText = 'display:flex;align-items:center;gap:8px';
+    cab.append(medalha(a), el('span', 'titulo', a.titulo));
+    const val = el('div', 'val');
+    if (a.m) val.append(link(urlPartida(a.m), null, a.valor)); else val.textContent = a.valor;
+    f.append(cab, linkJogador(a.p), val, el('p', 'jk', a.piada));
+    if (a.ruim) f.append(el('span', 'carimbo', 'zoeira'));
+    return f;
+  }
+
+  /** Seção "Troféus da semana" (início e prêmios), com o fallback da semana anterior. */
   function blocoPremiosSemana(M, opts = {}) {
     const d = semanaEmDestaque(M);
     const sub = el('span', 'sub');
-    if (d.final) { sub.append(el('span', 'rotulo-final', 'Resultado final'), ' da semana de ' + intervaloSemana(d.chave)); }
-    else sub.textContent = `${rotuloSemana(d.chave)} · ${plural(d.ps.length, 'partida', 'partidas')} até agora`;
-    const box = caixa(opts.titulo || 'Prêmios da Semana', sub, { id: opts.id });
+    if (d.final) sub.append(el('span', 'rotulo-final', 'Resultado final'), 'semana de ' + intervaloSemana(d.chave));
+    else sub.textContent = `${rotuloSemana(d.chave)}, ${plural(d.ps.length, 'partida', 'partidas')} até agora`;
+    const box = caixa(opts.titulo || 'Troféus da semana', sub, { id: opts.id });
     if (!d.premios) {
       const txt = d.nAtual
-        ? `Só ${plural(d.nAtual, 'partida registrada', 'partidas registradas')} nesta semana. Os troféus saem a partir de ${CONFIG.MIN_PARTIDAS_PARA_PREMIAR}. Bora pro servidor!`
-        : `Nenhuma partida com data nesta semana (nem na anterior). Os troféus saem a partir de ${CONFIG.MIN_PARTIDAS_PARA_PREMIAR} partidas na semana.`;
+        ? `Só ${plural(d.nAtual, 'partida registrada', 'partidas registradas')} nesta semana. Os troféus saem a partir de ${CONFIG.MIN_PARTIDAS_PARA_PREMIAR}.`
+        : `Nenhuma partida com data nesta semana nem na anterior. Os troféus saem quando a semana tiver ${CONFIG.MIN_PARTIDAS_PARA_PREMIAR} partidas.`;
       box.append(vazio('A semana ainda está esquentando', txt, link('premios.html#hall', null, 'Ver o Hall da Fama')));
     } else {
-      if (d.final) box.append(el('p', 'regra', `Esta semana tem ${plural(d.nAtual, 'partida', 'partidas')} até agora, então fica o resultado final da semana passada até a nova esquentar.`));
-      const grid = el('div', 'wk-grid');
-      for (const a of d.premios) {
-        const c = el('div', 'wk' + (a.chave === 'pato' ? ' pato' : ''));
-        const body = el('div'); body.style.minWidth = '0';
-        body.append(el('div', 'pn' + (a.ruim ? ' ruim' : ''), a.titulo));
-        const who = linkJogador(a.p); who.querySelector('.nm').className = 'nm who';
-        body.append(who);
-        const val = el('div', 'val');
-        if (a.m) val.append(link(urlPartida(a.m), null, a.valor)); else val.textContent = a.valor;
-        body.append(val);
-        c.append(medalha(a), body, el('p', 'jk', a.piada));
-        grid.append(c);
-      }
-      box.append(grid);
+      const fila = el('div', 'trofeus');
+      for (const a of d.premios) fila.append(figurinhaPremio(a, d.chave));
+      box.append(fila);
     }
-    if (opts.regra !== false) box.append(el('p', 'regra', `Semana de segunda 00:00 a domingo 23:59 (horário de Brasília), pela hora de início. Prêmios só com ${CONFIG.MIN_PARTIDAS_PARA_PREMIAR}+ partidas na semana; os de média valem para quem jogou ${CONFIG.MIN_PARTIDAS_RECORTE}+. Regulamento completo em Prêmios.`));
+    const nota = [];
+    if (d.premios && d.final) nota.push(`Esta semana tem ${plural(d.nAtual, 'partida', 'partidas')} até agora; até ela esquentar, fica o resultado final da semana passada.`);
+    if (opts.regra !== false) nota.push(`A semana vai de segunda 00:00 a domingo 23:59, horário de Brasília. Só tem troféu com ${CONFIG.MIN_PARTIDAS_PARA_PREMIAR} ou mais partidas, e os prêmios de média exigem ${CONFIG.MIN_PARTIDAS_RECORTE} partidas na semana.`);
+    if (nota.length) box.append(el('p', 'regra', nota.join(' ')));
     return { box, destaque: d };
   }
 
@@ -716,50 +791,75 @@
     ['mapas', 'Mapas', 'mapas.html'],
     ['premios', 'Prêmios', 'premios.html'],
   ];
-  // Logo fixo (texto estático, sem dados): pato com olho de mira.
-  const LOGO_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="7" fill="#1d1a23" stroke="#ffc53d" stroke-width="2"/><path d="M9 30c0-5 3-8 7-9-3-2-4-5-3-8 1-4 5-6 9-5 4 1 6 5 5 9l7 2c1 0 1 1 0 2l-6 3c0 4-3 7-8 7H9z" fill="#ffc53d"/><path d="M26 17l8 2.2c.8.2.8 1 .1 1.4L27 23z" fill="#ff7a1f"/><circle cx="21" cy="13.5" r="3.4" fill="none" stroke="#120f16" stroke-width="1.4"/><path d="M21 8.6v2.4M21 16v2.4M16.1 13.5h2.4M23.5 13.5h2.4" stroke="#120f16" stroke-width="1.4" stroke-linecap="round"/><circle cx="21" cy="13.5" r=".9" fill="#ff7a1f"/></svg>';
+  /* Barra de abas do celular: ícones SVG simples, feitos à mão (traço). */
+  const ABAS = [
+    ['inicio', 'Início', 'index.html', ['M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z']],
+    ['resultados', 'Resultados', 'resultados.html', ['M4 6h16', 'M4 12h16', 'M4 18h11']],
+    ['jogadores', 'Jogadores', 'jogadores.html', ['M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z', 'M4 21c0-4 3.6-6 8-6s8 2 8 6']],
+    ['estatisticas', 'Ranking', 'estatisticas.html', ['M6 20V11', 'M12 20V4', 'M18 20v-6']],
+    ['premios', 'Prêmios', 'premios.html', ['M8 4h8v5a4 4 0 0 1-8 0z', 'M8 6H5a3 3 0 0 0 3 4', 'M16 6h3a3 3 0 0 1-3 4', 'M12 13v4', 'M8 21h8', 'M10 17h4v4h-4z']],
+  ];
+  // Logo fixo (texto estático, sem dados): cabeça de pato com olho de mira, sobre amarelo.
+  const LOGO_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#F2B11B"/><path d="M8 40c0-6 3-10 8-11.5-3-2-4.4-5.2-3.6-8.6 1-4.6 5.6-7.4 10.2-6.4 4.8 1 7.4 5.4 6.6 10l7.4 2.2c1 .3 1 1.4 0 1.8l-7.6 2.6c-.6 4.4-3.2 8-7.6 9.9H8z" fill="#151A24" opacity=".9"/><path d="M29.4 23.4l8.2 2.4-8.6 2.8z" fill="#FF7A1A"/><circle cx="22.6" cy="19.2" r="3.4" fill="none" stroke="#F2B11B" stroke-width="1.4"/><path d="M22.6 14.4v2M22.6 22v2M17.8 19.2h2M25.4 19.2h2" stroke="#F2B11B" stroke-width="1.4" stroke-linecap="round"/></svg>';
 
-  /** Monta cabeçalho, faixa de exemplo, ticker, migalhas, <main> e rodapé. */
+  /** "há 12 min", "há 3 h", "em 29/11/2026". */
+  function tempoRelativo(t) {
+    const min = Math.round((Date.now() - t) / 60000);
+    if (min < 1) return 'agora há pouco';
+    if (min < 60) return `há ${min} min`;
+    const h = Math.round(min / 60);
+    if (h < 24) return `há ${h} h`;
+    const d = Math.round(h / 24);
+    return d === 1 ? 'ontem' : d < 7 ? `há ${d} dias` : 'em ' + fmtData(t);
+  }
+
+  /** Monta cabeçalho, faixa de exemplo, killfeed, migalhas, <main>, rodapé e abas do celular. */
   function montarEsqueleto(menuAtual) {
     const body = document.body;
     const pular = link('#conteudo', 'pular', 'Pular para o conteúdo');
     const header = el('header', 'topbar'); const hin = el('div', 'in');
     const brand = link('index.html', 'brand'); brand.setAttribute('aria-label', 'Bonde dos Patetas, início');
-    brand.innerHTML = LOGO_SVG; // texto fixo, sem dados
-    const wm = el('span', 'wm', 'Bonde dos '); wm.append(el('b', null, 'Patetas'), el('small', null, 'Estatísticas sérias de gente nada séria'));
-    brand.append(wm);
+    const logo = el('span', 'logo'); logo.innerHTML = LOGO_SVG; // texto fixo, sem dados
+    brand.append(logo, el('span', 'wm', 'Bonde dos Patetas'));
     const nav = el('nav', 'menu'); nav.setAttribute('aria-label', 'Páginas');
     for (const [k, txt, href] of MENU) { const a = link(href, null, txt); if (k === menuAtual) a.setAttribute('aria-current', 'page'); nav.append(a); }
-    const upd = el('span', 'upd', 'Atualizado em '); upd.append(el('span', 'atualizado', '…'));
-    hin.append(brand, nav, upd); header.append(hin);
+    const mapasMob = link('mapas.html', 'mapas-mob', 'Mapas');
+    if (menuAtual === 'mapas') mapasMob.setAttribute('aria-current', 'page');
+    const upd = el('span', 'upd', 'Atualizado '); upd.append(el('span', 'atualizado', '…'));
+    hin.append(brand, nav, mapasMob, upd); header.append(hin);
 
     const faixa = el('div', 'faixa-exemplo'); faixa.id = 'faixa-exemplo'; faixa.hidden = true; faixa.setAttribute('role', 'note');
-    faixa.append('Dados de exemplo — partidas, mapas e placares fictícios, só para visualizar o site');
-    faixa.append(el('small', null, 'Nada aqui aconteceu de verdade. O site real lê os números do servidor.'));
+    const fp = el('p', null, 'DADOS DE EXEMPLO: partidas, mapas e placares fictícios, só para visualizar o site');
+    fp.append(el('small', null, 'Nada aqui aconteceu de verdade. O site real lê os números do servidor.'));
+    faixa.append(fp);
 
-    const ticker = el('div', 'ticker'); ticker.setAttribute('role', 'region'); ticker.setAttribute('aria-label', 'Plantão do Bonde: manchetes geradas a partir dos números');
-    const track = el('div', 'track'); track.tabIndex = 0;
-    const run = el('div', 'run parado'); run.id = 'ticker';
-    const ul = el('ul'); ul.append(el('li', null, 'Carregando as fofocas do servidor…')); run.append(ul);
-    track.append(run); ticker.append(el('span', 'tag', 'Plantão'), track);
+    const kf = el('section', 'killfeed'); kf.setAttribute('aria-label', 'Plantão do Bonde: manchetes geradas a partir dos números');
+    const ul = el('ul'); ul.id = 'ticker'; const li = el('li'); li.append(el('span', 'kf', 'Carregando o plantão…')); ul.append(li);
+    kf.append(el('span', 'rot', 'Plantão'), ul);
 
     const crumbs = el('nav', 'crumbs'); crumbs.id = 'migalhas'; crumbs.hidden = true; crumbs.setAttribute('aria-label', 'Você está em');
-
     const main = el('main', 'wrap'); main.id = 'conteudo'; main.tabIndex = -1;
 
     const footer = el('footer'); const fin = el('div', 'in');
     const fnav = el('nav'); fnav.setAttribute('aria-label', 'Rodapé');
     for (const [, txt, href] of MENU) fnav.append(link(href, null, txt));
     fnav.append(link('estatisticas.html#glossario', null, 'Glossário'));
-    const linhaFonte = el('span', null, 'Bonde dos Patetas · Servidor de CS2 · Dados do MatchZy');
-    const fonte = el('span'); fonte.id = 'fonte'; linhaFonte.append(fonte, ' · Atualizado em ');
-    linhaFonte.append(el('span', 'atualizado', '…'), '.');
+    const linhaFonte = el('span', null, 'Servidor de CS2 do Bonde, com dados do MatchZy'); const fonte = el('span'); fonte.id = 'fonte'; linhaFonte.append(fonte, '. Atualizado em ');
+    linhaFonte.append(el('span', 'atualizado-full', '…'), '.');
     fin.append(el('span', 'sl', 'Nenhum pato foi ferido na produção deste site. Só o K/D.'), fnav, linhaFonte,
-      el('span', null, 'Site de zoeira entre amigos, sem ligação com nenhum portal, campeonato ou empresa. Rating Pateta é invenção nossa.'));
+      el('span', null, 'Site de zoeira entre amigos, sem ligação com nenhum portal, campeonato ou empresa. O Rating Pateta é invenção nossa.'));
     footer.append(fin);
 
-    body.prepend(pular, header, faixa, ticker, crumbs, main);
-    body.append(footer);
+    const abas = el('nav', 'abas'); abas.setAttribute('aria-label', 'Atalhos');
+    for (const [k, txt, href, ds] of ABAS) {
+      const a = link(href); if (k === menuAtual) a.setAttribute('aria-current', 'page');
+      const s = svgEl('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' });
+      for (const d of ds) s.append(svgEl('path', { d }));
+      a.append(s, el('span', null, txt)); abas.append(a);
+    }
+
+    body.prepend(pular, header, faixa, kf, crumbs, main);
+    body.append(footer, abas);
     return main;
   }
 
@@ -776,43 +876,34 @@
     });
     nav.append(ol); nav.hidden = false;
   }
-  const titulo = (t) => { document.title = (t ? t + ' · ' : '') + 'Bonde dos Patetas'; };
+  const titulo = (t) => { document.title = (t ? t + ' | ' : '') + 'Bonde dos Patetas'; };
 
-  /** Preenche o ticker. itens: [{ forte, resto, href? }] */
+  /** Preenche o killfeed. itens: [{ forte, resto, href? }]. Sem rolagem automática. */
   function definirTicker(itens) {
-    const run = $('ticker'); if (!run) return;
-    const lista = (oculta) => {
-      const ul = el('ul'); if (oculta) ul.setAttribute('aria-hidden', 'true');
-      for (const it of itens) {
-        const li = el('li');
-        const alvo = it.href ? link(it.href) : li;
-        if (it.href && oculta) alvo.tabIndex = -1;
-        alvo.append(el('b', null, it.forte), it.resto || '');
-        if (it.href) li.append(alvo);
-        ul.append(li);
-      }
-      return ul;
-    };
-    run.classList.remove('parado');
-    run.style.animationDuration = Math.max(30, itens.length * 8) + 's';
-    run.replaceChildren(lista(false), lista(true));
+    const ul = $('ticker'); if (!ul) return;
+    ul.replaceChildren();
+    for (const it of itens) {
+      const li = el('li');
+      const alvo = it.href ? link(it.href) : el('span', 'kf');
+      alvo.append(el('b', null, it.forte), it.resto || '');
+      li.append(alvo); ul.append(li);
+    }
   }
 
   function estadoCarregando(main) {
     const d = el('div', 'estado'); d.setAttribute('role', 'status');
     const spin = el('span', 'spin'); spin.setAttribute('aria-hidden', 'true');
-    d.append(spin, el('b', null, 'Carregando os números do Bonde…'), el('span', null, 'Contando kills, mortes e desculpas.'));
+    d.append(spin, el('b', null, 'Carregando os números'), el('span', null, 'Contando kills, mortes e desculpas.'));
     main.replaceChildren(d);
   }
   function estadoErro(main, err) {
     const d = el('div', 'estado erro'); d.setAttribute('role', 'alert');
     d.append(el('b', null, 'Não deu para carregar os números'),
-      el('span', null, 'O arquivo de dados (data.json) não respondeu ou veio quebrado. Tente recarregar a página daqui a pouco.'),
+      el('span', null, 'O arquivo de dados não respondeu ou veio quebrado. Recarregue a página daqui a pouco.'),
       el('code', null, String((err && err.message) || err)));
     main.replaceChildren(d);
-    for (const s of document.querySelectorAll('.atualizado')) s.textContent = 'indisponível';
-    const run = $('ticker'); const ul = el('ul'); ul.append(el('li', null, 'Plantão fora do ar: sem dados, sem fofoca.'));
-    run.classList.add('parado'); run.replaceChildren(ul);
+    for (const s of document.querySelectorAll('.atualizado, .atualizado-full')) s.textContent = 'indisponível';
+    const ul = $('ticker'); const li = el('li'); li.append(el('span', 'kf', 'Plantão fora do ar: sem dados, sem fofoca.')); ul.replaceChildren(li);
   }
   /** Lance isto no render quando o ?id= não existir. */
   class NaoEncontrado extends Error {
@@ -879,8 +970,9 @@
         .then((dados) => {
           const M = montarModelo(dados);
           $('faixa-exemplo').hidden = !M.exemplo;
-          const atual = M.geradoEm ? fmtDataHora(M.geradoEm) : 'data desconhecida';
-          for (const s of document.querySelectorAll('.atualizado')) s.textContent = atual;
+          const completo = M.geradoEm ? fmtDataHora(M.geradoEm) : 'data desconhecida';
+          for (const s of document.querySelectorAll('.atualizado')) { s.textContent = M.geradoEm ? tempoRelativo(M.geradoEm) : 'em data desconhecida'; s.parentElement.title = 'Atualizado em ' + completo; }
+          for (const s of document.querySelectorAll('.atualizado-full')) s.textContent = completo;
           $('fonte').textContent = M.fonte ? ` (${{ mysql: 'banco do servidor', csv: 'arquivos CSV', exemplo: 'exemplo fictício' }[M.fonte] || M.fonte})` : '';
           definirTicker(manchetes(M));
           main.replaceChildren();
@@ -902,7 +994,8 @@
     calcRating, classeRating, agregar, ordenarRanking, ladosPorResultado, filtrarPeriodo, descricaoPeriodo,
     calcularPremios, calcularHall, semanaEmDestaque, calcularMapas, reinados, manchetePartida, manchetes,
     // interface
-    avatar, avatarTime, linkJogador, chip, medalha, vazio, caixa, placarEl, linhaResultado, listaResultados, tabela, colunasRanking, blocoPremiosSemana,
+    avatar, avatarTime, linkJogador, chip, medalha, vazio, caixa, placarEl, pips, linhaResultado, listaResultados, pilulas, tabela, colunasRanking,
+    figurinha, ativarHolo, rotDe, figurinhaPremio, blocoPremiosSemana, tempoRelativo,
     migalhas, titulo, definirTicker, NaoEncontrado, pagina,
     // exposto para testes
     _montarModelo: montarModelo,
