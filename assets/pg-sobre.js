@@ -18,15 +18,15 @@ Bonde.pagina({
     arte.append(img, B.el('figcaption', null, 'A arte original da turma. Os Patetas são da Disney; aqui é só homenagem de fã, sem fins comerciais.'));
 
     const texto = B.el('div', 'sobre-texto');
-    const masc = B.el('img', 'sobre-mascote'); masc.src = 'assets/mascote.svg'; masc.width = 120; masc.height = 120;
-    masc.alt = 'Caramelo, o mascote do site: vira-lata caramelo de boné virado, dentes de coelho e corrente de ouro.';
+    const masc = B.el('img', 'sobre-mascote'); masc.src = 'assets/mascote.png'; masc.width = 120; masc.height = 120;
+    masc.alt = 'O mascote do Bonde: o Pateta de quebrada, de boné aba reta, bandana e corrente de ouro.';
     texto.append(
       B.el('h2', null, 'O mascote'), masc,
-      B.el('p', null, 'No resto do site quem representa a turma é o Caramelo: vira-lata pateta de boné virado para trás, dente de coelho e corrente de ouro. É ele que aparece no lugar da foto de quem ainda não mandou a sua.'),
+      B.el('p', null, 'O mascote é o Pateta de quebrada da camisa do Bonde: boné de aba reta, bandana e corrente de ouro. É ele que aparece no lugar da foto de quem ainda não mandou a sua.'),
       B.el('h2', null, 'De onde vêm os números'),
       B.el('p', null, `Do plugin MatchZy, que registra cada partida no servidor. Só contam partidas terminadas: as abandonadas ou de teste ficam de fora. Hoje são ${B.plural(M.partidas.length, 'partida', 'partidas')} e ${B.plural(M.ranking.length, 'jogador', 'jogadores')}.`),
       B.el('h2', null, 'Fotos dos jogadores'),
-      B.el('p', null, 'Quer trocar o Caramelo pela sua foto? Mande para quem cuida do site. A foto aparece no seu perfil e no álbum de jogadores.'));
+      B.el('p', null, 'Quer trocar o Pateta pela sua foto? Mande para quem cuida do site. A foto aparece no seu perfil e no álbum de jogadores.'));
     sobre.append(arte, texto);
     main.append(sobre);
   },
