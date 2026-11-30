@@ -878,16 +878,60 @@
   }
   const titulo = (t) => { document.title = (t ? t + ' | ' : '') + 'Bonde dos Patetas'; };
 
-  /** Preenche o killfeed. itens: [{ forte, resto, href? }]. Sem rolagem automática. */
+  /** Preenche o killfeed. itens: [{ forte, resto, href? }]. Rola sozinho (ver rolarTicker). */
   function definirTicker(itens) {
     const ul = $('ticker'); if (!ul) return;
     ul.replaceChildren();
-    for (const it of itens) {
-      const li = el('li');
-      const alvo = it.href ? link(it.href) : el('span', 'kf');
-      alvo.append(el('b', null, it.forte), it.resto || '');
-      li.append(alvo); ul.append(li);
-    }
+    const montar = (copia) => {
+      for (const it of itens) {
+        const li = el('li');
+        const alvo = it.href ? link(it.href) : el('span', 'kf');
+        alvo.append(el('b', null, it.forte), it.resto || '');
+        if (copia) { li.setAttribute('aria-hidden', 'true'); li.classList.add('copia'); if (it.href) alvo.tabIndex = -1; }
+        li.append(alvo); ul.append(li);
+      }
+    };
+    montar(false);
+    montar(true); // segunda volta, escondida de leitores de tela, para o letreiro emendar sem pulo
+    rolarTicker(ul);
+  }
+
+  /**
+   * Letreiro do Plantão: avança scrollLeft ~40px/s e volta ao início ao chegar
+   * na cópia. Pausa com mouse em cima, foco de teclado ou toque (retoma 3 s
+   * depois de soltar). Com prefers-reduced-motion: reduce, fica parado.
+   */
+  function rolarTicker(ul) {
+    if (ul.dataset.rolando) return;
+    ul.dataset.rolando = '1';
+    const reduz = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
+    let pausado = false, ate = 0, ultimo = null, pos = ul.scrollLeft;
+    const pausar = () => { pausado = true; };
+    const soltar = (atraso) => { pausado = false; ate = performance.now() + (atraso || 0); pos = ul.scrollLeft; };
+    ul.addEventListener('mouseenter', pausar);
+    ul.addEventListener('mouseleave', () => soltar(0));
+    ul.addEventListener('focusin', pausar);
+    ul.addEventListener('focusout', () => soltar(0));
+    ul.addEventListener('pointerdown', pausar);
+    ul.addEventListener('touchstart', pausar, { passive: true });
+    ul.addEventListener('touchend', () => soltar(3000), { passive: true });
+    ul.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') soltar(3000); });
+    const passo = (t) => {
+      const dt = ultimo == null ? 0 : Math.min(t - ultimo, 100);
+      ultimo = t;
+      const copia = ul.querySelector('li.copia');
+      const volta = copia ? copia.offsetLeft - ul.firstElementChild.offsetLeft : 0;
+      if (!pausado && t >= ate && !(reduz && reduz.matches) && volta > 0 && ul.scrollWidth > ul.clientWidth) {
+        pos += dt * 0.04;
+        if (pos >= volta) pos -= volta;
+        ul.scrollLeft = pos;
+      } else {
+        pos = ul.scrollLeft;
+        if (volta > 0 && pos >= volta) { pos -= volta; ul.scrollLeft = pos; }
+      }
+      requestAnimationFrame(passo);
+    };
+    requestAnimationFrame(passo);
   }
 
   function estadoCarregando(main) {
