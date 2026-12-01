@@ -480,6 +480,20 @@
     'nem o Zé do Caixão apanha tanto de faca',
   ];
 
+  /**
+   * Texto do relógio do round no Ao vivo (BondeKills 2.2+). agoraMs já vem corrigido pela
+   * diferença entre o relógio de quem vê e o do serviço. Com a C4 plantada não há contagem.
+   */
+  function textoRelogio(r, agoraMs) {
+    if (!r) return '';
+    if (r.fase === 'compra') return 'Compra';
+    if (r.fase === 'c4') return 'C4 plantada';
+    if (r.fase === 'fim') return 'Fim do round';
+    if (r.fase !== 'jogando' || !r.inicio || !r.tempo) return '';
+    const resta = Math.max(0, Math.ceil(r.tempo - (agoraMs - Date.parse(r.inicio)) / 1000));
+    return `${Math.floor(resta / 60)}:${String(resta % 60).padStart(2, '0')}`;
+  }
+
   /** Manchetes do Plantão: partidas recentes + recordes e prêmios. Cada item: { forte, resto, href }. */
   function manchetes(M) {
     const out = [];
@@ -558,7 +572,7 @@
    * semFoto: não tenta fotos/<id>.jpg (usado para times sem "capitão").
    */
   /** Mascote do Bonde (o Pateta de quebrada da camisa), em PNG com fundo transparente. */
-  const MASCOTE_IMG = 'assets/mascote.png?v=202612010001';
+  const MASCOTE_IMG = 'assets/mascote.png?v=202612011828';
 
   function avatar(j, tam = 'sm', semFoto = false) {
     const caixa = el('span', 'av av-' + tam);
@@ -857,7 +871,7 @@
     ['premios', 'Prêmios', 'premios', ['M8 4h8v5a4 4 0 0 1-8 0z', 'M8 6H5a3 3 0 0 0 3 4', 'M16 6h3a3 3 0 0 1-3 4', 'M12 13v4', 'M8 21h8', 'M10 17h4v4h-4z']],
   ];
   // Logo fixo (texto estático, sem dados): o mascote sobre laranja.
-  const LOGO_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#E8742B"/><image href="assets/mascote.png?v=202612010001" x="3" y="3" width="34" height="38" preserveAspectRatio="xMidYMax meet"/></svg>';
+  const LOGO_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#E8742B"/><image href="assets/mascote.png?v=202612011828" x="3" y="3" width="34" height="38" preserveAspectRatio="xMidYMax meet"/></svg>';
 
   /** Acende o selo AO VIVO no menu quando tem partida rolando (uma consulta por página). */
   function marcarAoVivo(nav) {
@@ -1143,7 +1157,7 @@
     somaDias, semanaDe, diaDe, mesDe, intervaloSemana, rotuloSemana, rotuloDia, rotuloMes, fmtData, fmtHora, fmtDataHora, fmtCurto, nomeMapa, corCapa,
     // dados
     calcRating, classeRating, agregar, ordenarRanking, ladosPorResultado, filtrarPeriodo, descricaoPeriodo,
-    calcularPremios, calcularHall, semanaEmDestaque, calcularMapas, reinados, manchetePartida, manchetes,
+    calcularPremios, calcularHall, semanaEmDestaque, calcularMapas, reinados, manchetePartida, manchetes, textoRelogio,
     // interface
     avatar, avatarTime, linkJogador, chip, medalha, vazio, caixa, placarEl, pips, linhaResultado, listaResultados, pilulas, tabela, colunasRanking,
     figurinha, ativarHolo, rotDe, figurinhaPremio, blocoPremiosSemana, tempoRelativo,

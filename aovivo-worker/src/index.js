@@ -209,6 +209,11 @@ export class Partida {
       e.servidor.modo = ev.modo || e.servidor.modo || null;
       e.servidor.round = ev.round ?? null;
       e.servidor.placar = ev.placar ? { ct: ev.placar.ct ?? 0, t: ev.placar.t ?? 0 } : null;
+      // BondeKills 2.2+: relógio do round. Com a C4 plantada só vai a fase "c4", sem contagem.
+      const FASES = ['compra', 'jogando', 'c4', 'fim'];
+      e.servidor.relogio = FASES.includes(ev.fase)
+        ? { fase: ev.fase, inicio: ev.fase === 'jogando' ? ev.round_inicio || null : null, tempo: ev.fase === 'jogando' ? ev.round_tempo || null : null }
+        : null;
       const lista = [];
       for (const j of ev.jogadores || []) {
         lista.push({

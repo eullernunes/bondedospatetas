@@ -46,3 +46,15 @@ test('manchetes falam de cada facada recente e do campeão de morrer na faca', (
   assert.strictEqual(textos.filter((t) => t.includes('RARE passa a faca em nagai')).length, 2);
   assert.ok(textos.some((t) => t.includes('nagai') && t.includes('picadinho')), textos.join('\n'));
 });
+
+test('textoRelogio: compra, contagem, C4 sem contagem e fim', () => {
+  const B = carregarBonde();
+  const ini = Date.parse('2026-12-01T22:00:00.000Z');
+  assert.strictEqual(B.textoRelogio({ fase: 'compra' }, ini), 'Compra');
+  assert.strictEqual(B.textoRelogio({ fase: 'jogando', inicio: '2026-12-01T22:00:00.000Z', tempo: 115 }, ini + 30500), '1:25');
+  assert.strictEqual(B.textoRelogio({ fase: 'jogando', inicio: '2026-12-01T22:00:00.000Z', tempo: 115 }, ini + 200000), '0:00');
+  assert.strictEqual(B.textoRelogio({ fase: 'c4', inicio: null, tempo: null }, ini), 'C4 plantada');
+  assert.strictEqual(B.textoRelogio({ fase: 'fim' }, ini), 'Fim do round');
+  assert.strictEqual(B.textoRelogio(null, ini), '');
+  assert.strictEqual(B.textoRelogio({ fase: 'jogando', inicio: null, tempo: 115 }, ini), '');
+});
