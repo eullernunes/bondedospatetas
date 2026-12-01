@@ -480,6 +480,20 @@
     'nem o Zé do Caixão apanha tanto de faca',
   ];
 
+  /**
+   * Texto do relógio do round no Ao vivo (BondeKills 2.2+). agoraMs já vem corrigido pela
+   * diferença entre o relógio de quem vê e o do serviço. Com a C4 plantada não há contagem.
+   */
+  function textoRelogio(r, agoraMs) {
+    if (!r) return '';
+    if (r.fase === 'compra') return 'Compra';
+    if (r.fase === 'c4') return 'C4 plantada';
+    if (r.fase === 'fim') return 'Fim do round';
+    if (r.fase !== 'jogando' || !r.inicio || !r.tempo) return '';
+    const resta = Math.max(0, Math.ceil(r.tempo - (agoraMs - Date.parse(r.inicio)) / 1000));
+    return `${Math.floor(resta / 60)}:${String(resta % 60).padStart(2, '0')}`;
+  }
+
   /** Manchetes do Plantão: partidas recentes + recordes e prêmios. Cada item: { forte, resto, href }. */
   function manchetes(M) {
     const out = [];
@@ -1143,7 +1157,7 @@
     somaDias, semanaDe, diaDe, mesDe, intervaloSemana, rotuloSemana, rotuloDia, rotuloMes, fmtData, fmtHora, fmtDataHora, fmtCurto, nomeMapa, corCapa,
     // dados
     calcRating, classeRating, agregar, ordenarRanking, ladosPorResultado, filtrarPeriodo, descricaoPeriodo,
-    calcularPremios, calcularHall, semanaEmDestaque, calcularMapas, reinados, manchetePartida, manchetes,
+    calcularPremios, calcularHall, semanaEmDestaque, calcularMapas, reinados, manchetePartida, manchetes, textoRelogio,
     // interface
     avatar, avatarTime, linkJogador, chip, medalha, vazio, caixa, placarEl, pips, linhaResultado, listaResultados, pilulas, tabela, colunasRanking,
     figurinha, ativarHolo, rotDe, figurinhaPremio, blocoPremiosSemana, tempoRelativo,

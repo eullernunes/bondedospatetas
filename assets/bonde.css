@@ -646,3 +646,10 @@ footer nav a:hover { color: var(--ink); }
 .facadas li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .facadas .faca { color: var(--bad-ink); }
 .facadas .rd { margin-left: auto; color: var(--muted); font-size: 13px; }
+
+/* Tempo do round no Ao vivo (BondeKills 2.2+) */
+.av-relogio { display: inline-block; margin-top: 6px; padding: 2px 10px; border-radius: 999px; background: var(--surface-2); color: var(--ink); font-family: var(--display); font-weight: 750; font-size: 18px; font-variant-numeric: tabular-nums; }
+.av-status .av-relogio { margin-top: 0; font-size: 14px; }
+.av-relogio.f-compra { color: var(--muted); }
+.av-relogio.f-c4 { background: var(--bad-soft); color: var(--bad-ink); }
+.av-relogio[hidden] { display: none; }
