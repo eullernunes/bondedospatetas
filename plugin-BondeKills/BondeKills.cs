@@ -8,6 +8,8 @@
 //    serviço ao vivo cada kill e, a cada 10 s (e no fim de cada round), um "sinal de vida" com o
 //    modo, o mapa, o placar e o placar de cada jogador (o mesmo do TAB). Nada que ajude ghosting:
 //    sem dinheiro, armas, vida ou posição.
+//    Desde a 2.2 o sinal de vida tem o relógio do round: fase (compra, jogando, c4, fim), a hora em
+//    que o freezetime acabou e quanto o round dura. Com a C4 plantada não vai contagem nenhuma.
 //    O envio é feito fora da thread do jogo e nunca trava a partida: se falhar, só ignora.
 using System.Text;
 using System.Text.Json;
@@ -27,7 +29,7 @@ public class BondeKillsConfig : BasePluginConfig
 public class BondeKills : BasePlugin, IPluginConfig<BondeKillsConfig>
 {
     public override string ModuleName => "Bonde Kills";
-    public override string ModuleVersion => "2.1.0";
+    public override string ModuleVersion => "2.2.0";
     public override string ModuleAuthor => "Bonde dos Patetas";
     public override string ModuleDescription => "Registra kills com a arma usada e manda para o ao vivo";
 
@@ -35,6 +37,9 @@ public class BondeKills : BasePlugin, IPluginConfig<BondeKillsConfig>
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(5) };
     private string _arquivo = "";
     private string _modo = "";
+    private string? _fase;          // compra | jogando | c4 | fim
+    private DateTime? _roundInicio; // UTC do fim do freezetime
+    private int _roundTempo;        // segundos do round (GameRules.RoundTime)
 
     public void OnConfigParsed(BondeKillsConfig config) => Config = config;
 
@@ -46,7 +51,20 @@ public class BondeKills : BasePlugin, IPluginConfig<BondeKillsConfig>
         Directory.CreateDirectory(pasta);
         _arquivo = Path.Join(pasta, "kills.jsonl");
         RegisterEventHandler<EventPlayerDeath>(AoMorrer);
-        RegisterEventHandler<EventRoundEnd>((ev, info) => { AddTimer(1f, SinalDeVida); return HookResult.Continue; });
+        RegisterEventHandler<EventRoundEnd>((ev, info) => { _fase = "fim"; AddTimer(1f, SinalDeVida); return HookResult.Continue; });
+        RegisterEventHandler<EventRoundStart>((ev, info) =>
+        {
+            _fase = "compra"; _roundInicio = null;
+            AddTimer(0.5f, SinalDeVida);
+            return HookResult.Continue;
+        });
+        RegisterEventHandler<EventRoundFreezeEnd>((ev, info) =>
+        {
+            _fase = "jogando"; _roundInicio = DateTime.UtcNow; _roundTempo = Regras()?.RoundTime ?? 0;
+            SinalDeVida();
+            return HookResult.Continue;
+        });
+        RegisterEventHandler<EventBombPlanted>((ev, info) => { _fase = "c4"; SinalDeVida(); return HookResult.Continue; });
         // Cada cfg de modo roda css_gamemode "Nome" (GameModeManager): guarda o nome do modo.
         AddCommandListener("css_gamemode", (player, info) =>
         {
@@ -125,6 +143,9 @@ public class BondeKills : BasePlugin, IPluginConfig<BondeKillsConfig>
             {
                 tipo = "status", modo = _modo, mapa = Server.MapName, aquecimento = regras?.WarmupPeriod ?? false,
                 round = (regras?.TotalRoundsPlayed ?? 0) + 1, placar = times, jogadores,
+                fase = regras is { WarmupPeriod: false } ? _fase : null,
+                round_inicio = _roundInicio?.ToString("yyyy-MM-ddTHH:mm:ss.fffZ"),
+                round_tempo = _roundTempo,
             };
             Enviar(JsonSerializer.Serialize(status));
         }

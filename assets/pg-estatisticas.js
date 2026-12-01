@@ -46,8 +46,8 @@ Bonde.pagina({
       // Pódios
       const fixos = ranking.filter((p) => p.partidas >= minP);
       const tops = B.el('div', 'tops');
-      const podio = (titulo, lista, k, fmt, nota) => {
-        const box = B.caixa(titulo, nota || null);
+      const podio = (titulo, lista, k, fmt, nota, cls) => {
+        const box = B.caixa(titulo, nota || null, cls ? { cls } : {});
         const l = lista.filter((p) => p[k] != null && p[k] > 0).sort((a, b) => b[k] - a[k] || b.rating - a.rating).slice(0, 5);
         if (!l.length) { box.append(B.el('p', 'mini-vazio', 'Ninguém pontuou aqui ainda.')); tops.append(box); return; }
         const ol = B.el('ol', 'podio');
@@ -67,6 +67,9 @@ Bonde.pagina({
         podio('Faca', ranking, 'facadas', B.fInt, 'kills na faca');
         podio('Zeus', ranking, 'zeus', B.fInt, 'kills de Zeus');
         podio('Wallbang', ranking, 'wallbangs', B.fInt, 'kills atravessando parede');
+        // Mural da vergonha: morrer na faca é o que há de mais humilhante no mix
+        podio('Virou picadinho', ranking, 'morreu_faca', B.fInt, 'mural da vergonha: mortes na faca', 'vergonha');
+        podio('Tomou choque', ranking, 'morreu_zeus', B.fInt, 'mural da vergonha: mortes de Zeus', 'vergonha');
       }
       podio('Rating Pateta', fixos, 'rating', (v) => B.fDec(v, 2), `mín. ${minP} partidas`);
 

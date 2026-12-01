@@ -15,7 +15,8 @@ Bonde.pagina({
 
     // ------------------------------------------------------------ conexão
     let ws = null, tentativas = 0, timerPoll = null;
-    const aplicar = (e) => { ultimo = e; desenhar(e); };
+    let difRelogio = 0; // relógio do serviço menos o de quem vê (para o tempo do round bater)
+    const aplicar = (e) => { ultimo = e; if (e.agora) difRelogio = Date.parse(e.agora) - Date.now(); desenhar(e); };
     function poll() {
       fetch(base + '/estado', { cache: 'no-store' }).then((r) => r.json()).then(aplicar)
         .catch(() => { if (!ultimo) desenharErro(); });
@@ -31,6 +32,19 @@ Bonde.pagina({
     conectar();
     // O relógio do "há X s" e o "servidor parado" mudam mesmo sem evento novo.
     setInterval(() => { if (ultimo) desenhar(ultimo); }, 15000);
+    // Tempo do round (BondeKills 2.2+): conta sozinho no navegador, segundo a segundo.
+    const relogioAtivo = (e) => (e.servidor.online && !e.servidor.aquecimento ? e.servidor.relogio || null : null);
+    function atualizarRelogios() {
+      const r = ultimo ? relogioAtivo(ultimo) : null;
+      const txt = B.textoRelogio(r, Date.now() + difRelogio);
+      for (const el of raiz.querySelectorAll('.av-relogio')) {
+        el.textContent = txt;
+        el.hidden = !txt;
+        el.className = 'av-relogio' + (r ? ' f-' + r.fase : '');
+      }
+    }
+    setInterval(atualizarRelogios, 1000);
+    function relogioEl() { const el = B.el('span', 'av-relogio'); el.setAttribute('aria-label', 'Tempo do round'); el.hidden = true; return el; }
 
     // ------------------------------------------------------------ desenho
     const jogadorSite = (j) => (j && j.id && M.jogadores.get(j.id)) || j;
@@ -52,6 +66,7 @@ Bonde.pagina({
       raiz.replaceChildren(faixaStatus(e, p));
       if (recente) raiz.append(placar(p), killfeedETimes(e, p));
       else raiz.append(semPartida(e));
+      atualizarRelogios();
     }
 
     function faixaStatus(e, p) {
@@ -72,6 +87,7 @@ Bonde.pagina({
         if (e.servidor.round && !e.servidor.aquecimento) partes.push('round ' + e.servidor.round);
         partes.push(B.plural(e.servidor.jogadores.filter((j) => !j.bot).length, 'pessoa', 'pessoas') + ' no servidor');
         d.append(B.el('span', null, partes.join(' · ')));
+        if (!(p && p.ativa)) d.append(relogioEl()); // com partida valendo, o relógio fica no placar
       }
       if (p && p.cancelada && !p.ativa && p.fim && Date.now() - Date.parse(p.fim) < 30 * 60 * 1000) d.append(B.el('span', null, 'A última partida foi reiniciada ou cancelada.'));
       if (e.atualizado_em) d.append(B.el('span', 'quando', 'último evento ' + B.tempoRelativo(Date.parse(e.atualizado_em))));
@@ -107,6 +123,7 @@ Bonde.pagina({
       const nm = B.el('div', 'num');
       nm.append(B.el('span', 'n-' + (t1.lado || 'x'), String(t1.placar)), B.el('span', 'x', ':'), B.el('span', 'n-' + (t2.lado || 'x'), String(t2.placar)));
       centro.append(nm, B.el('div', 'unid', p.ativa ? `round ${p.round + 1}` : 'fim de jogo'));
+      if (p.ativa) centro.append(relogioEl());
       pl.append(lado(t1, 'a'), centro, lado(t2, 'b'));
       tx.append(pl);
       // Sequência de rounds: cada marcador na cor do lado de quem ganhou

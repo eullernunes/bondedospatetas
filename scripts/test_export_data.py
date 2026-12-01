@@ -1,0 +1,71 @@
+"""Testes do exportador: round da faca e lista de facadas. Rodar: python3 -m unittest scripts/test_export_data.py"""
+import json, os, sys, tempfile, unittest
+
+os.environ["BONDE_SALT"] = "sal-de-teste"
+sys.path.insert(0, os.path.dirname(__file__))
+import export_data as ex  # noqa: E402
+
+SAL = b"sal-de-teste"
+A, B, C, D, E_, F = (f"7656119800000000{i}" for i in range(1, 7))  # A,B,C no time 2; D,E,F no time 3
+TIME = {A: 2, B: 2, C: 2, D: 3, E_: 3, F: 3}
+
+
+def kill(seg, rnd, arma, mat, vit):
+    return {"t": f"2026-12-01T01:{seg // 60:02d}:{seg % 60:02d}Z", "mapa": "de_inferno", "round": rnd, "arma": arma,
+            "matador": {"steamid": mat, "nome": mat[-1], "time": TIME[mat]}, "vitima": {"steamid": vit, "nome": vit[-1], "time": TIME[vit]}}
+
+
+def rodar(kills):
+    dados = {"partidas": [{"matchid": 10, "mapnumber": 0, "mapa": "de_inferno", "inicio": "2026-12-01T01:00:00Z", "fim": "2026-12-01T01:59:00Z",
+                           "jogadores": [{"id": ex.codigo(s, SAL), "nome": s[-1]} for s in TIME]}]}
+    with tempfile.NamedTemporaryFile("w", suffix=".jsonl", delete=False) as fh:
+        fh.write("\n".join(json.dumps(k) for k in kills))
+    try:
+        ex.aplicar_kills(dados, fh.name)
+    finally:
+        os.unlink(fh.name)
+    p = dados["partidas"][0]
+    return p, {j["nome"]: j for j in p["jogadores"]}
+
+
+ROUND_FACA = [kill(10, 1, "knife_butterfly", A, D), kill(11, 1, "knife_karambit", E_, B), kill(12, 1, "knife", A, E_),
+              kill(13, 1, "knife_m9_bayonet", F, C), kill(14, 1, "bayonet", A, F)]
+PISTOLA = [kill(80, 1, "glock", D, A), kill(85, 1, "usp_silencer", B, D)]
+
+
+class RoundDaFaca(unittest.TestCase):
+    def test_descarta_round_da_faca(self):
+        p, js = rodar(ROUND_FACA + PISTOLA + [kill(200, 2, "ak47", A, D)])
+        self.assertEqual(sum(j["facadas"] for j in js.values()), 0)
+        self.assertEqual(sum(j["morreu_faca"] for j in js.values()), 0)
+        self.assertEqual(p["facadas_lista"], [])
+        self.assertEqual(js["1"]["armas"], {"ak47": 1})
+
+    def test_facada_real_no_round1_conta(self):
+        p, js = rodar([kill(10, 1, "knife", A, D)] + PISTOLA)
+        self.assertEqual(js["1"]["facadas"], 1)
+        self.assertEqual(js["4"]["morreu_faca"], 1)
+        self.assertEqual(p["facadas_lista"], [{"matador": ex.codigo(A, SAL), "vitima": ex.codigo(D, SAL), "round": 1}])
+
+    def test_sem_round_da_faca(self):
+        p, js = rodar(PISTOLA + [kill(300, 3, "knife", B, F)])
+        self.assertEqual(js["2"]["facadas"], 1)
+        self.assertEqual(len(p["facadas_lista"]), 1)
+
+    def test_lista_sem_tk(self):
+        p, js = rodar(PISTOLA + [kill(300, 3, "knife", B, A)])
+        self.assertEqual(p["facadas_lista"], [])
+        self.assertEqual(js["2"]["tks"], 1)
+
+    def test_lista_usa_codigos(self):
+        p, _ = rodar(PISTOLA + [kill(300, 3, "knife", B, F)])
+        self.assertNotIn("7656119", json.dumps(p["facadas_lista"]))
+
+    def test_round_da_faca_em_outro_mapa_nao_conta(self):
+        k = kill(5, 1, "knife", A, D); k["mapa"] = "de_dust2"
+        p, js = rodar(ROUND_FACA + [k] + PISTOLA)
+        self.assertEqual(js["1"]["facadas"], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
