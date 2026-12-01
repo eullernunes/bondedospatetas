@@ -8,7 +8,7 @@ Bonde.pagina({
     B.migalhas(null);
 
     const { box: trofeus, destaque } = B.blocoPremiosSemana(M, { id: 'semana' });
-    main.append(hero(M, destaque), trofeus);
+    main.append(hero(M, destaque), trofeus, B.blocoRaioX(M, { id: 'raio-x' }));
 
     const cols = B.el('div', 'cols');
     const esq = B.el('div', 'col');

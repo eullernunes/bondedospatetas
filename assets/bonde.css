@@ -653,3 +653,16 @@ footer nav a:hover { color: var(--ink); }
 .av-relogio.f-compra { color: var(--muted); }
 .av-relogio.f-c4 { background: var(--bad-soft); color: var(--bad-ink); }
 .av-relogio[hidden] { display: none; }
+
+/* Raio-X da semana: ponto paia (quem está em cima) e ponto forte (quem está embaixo) */
+.raiox { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; padding: 16px 0 6px; }
+.rx { display: grid; gap: 6px; align-content: start; padding: 14px; border-radius: 12px; background: var(--surface-2); border-left: 5px solid var(--line); }
+.rx.paia { border-left-color: var(--bad-ink); }
+.rx.forte { border-left-color: var(--good-ink, #3FB37F); }
+.rx-quem { display: flex; align-items: center; gap: 10px; font-weight: 700; min-width: 0; }
+.rx-tipo { font-size: 13px; color: var(--muted); }
+.rx.paia .rx-tipo { color: var(--bad-ink); }
+.rx.forte .rx-tipo { color: var(--good-ink, #3FB37F); }
+.rx-titulo { font-family: var(--display); font-size: 20px; line-height: 1.15; }
+.rx-valor { font-weight: 600; }
+.rx-piada { color: var(--muted); font-size: 14px; }

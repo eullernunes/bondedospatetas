@@ -19,7 +19,11 @@ Bonde.pagina({
 
     const duas = B.el('div', 'duas');
     duas.append(forma(), melhorPior());
-    main.append(cabecalho(), boxTrofeus(), duas, porMapa());
+    main.append(cabecalho());
+    const rx = B.raioXDaSemana(M);
+    const meu = rx && rx.cartoes.find((c) => c.p.id === p.id);
+    if (meu) { const box = B.caixa('Raio-X da semana', B.link('premios#raio-x', 'sub', 'Ver de todo mundo')); box.append(B.cartaoRaioX(meu, M)); main.append(box); }
+    main.append(boxTrofeus(), duas, porMapa());
     if (p.partidas_armas) main.append(arsenal());
     main.append(historico(), companheiros());
 
