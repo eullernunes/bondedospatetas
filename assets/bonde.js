@@ -198,6 +198,11 @@
     m.apertado = m.vence !== 0 && m.dif <= (temPlacar ? CONFIG.APERTADO_ROUNDS : CONFIG.APERTADO_KILLS);
     m.atropelo = m.dif >= (temPlacar ? CONFIG.ATROPELO_ROUNDS : CONFIG.ATROPELO_KILLS);
     for (const tm of times) for (const j of tm.js) { j.grupo = tm; j.m = m; j.venceu = vence ? j.lado === vence : null; }
+    // Quem esfaqueou quem (só partidas com o plugin; códigos que não estão na partida ficam de fora)
+    const porId = new Map(js.map((j) => [j.id, j]));
+    m.facadas = (Array.isArray(p.facadas_lista) ? p.facadas_lista : [])
+      .map((f) => ({ matador: porId.get(String(f.matador)), vitima: porId.get(String(f.vitima)), round: num(f.round) }))
+      .filter((f) => f.matador && f.vitima);
     return m;
   }
   /** Mais recente primeiro; sem data vai para o fim. */
@@ -459,6 +464,22 @@
     return [`Empate técnico${naMapa}:`, ` ${m.placar[0]} x ${m.placar[1]}${unid}, e ninguém sai contente`];
   }
 
+  const PIADAS_FACADA = [
+    'O replay vai passar no domingo.',
+    'Nem bala gastaram.',
+    'Ouviu os passos e achou que era amigo.',
+    'A família pede privacidade neste momento difícil.',
+    'Morreu olhando pro lado errado, de novo.',
+    'Virou churrasco de domingo.',
+    'Print já está no grupo.',
+  ];
+  const PIADAS_PICADINHO = [
+    'o açougue já tem até cartão fidelidade com o nome dele',
+    'o bonde pede que ele ande de costas pra parede',
+    'faca nele é promoção relâmpago',
+    'nem o Zé do Caixão apanha tanto de faca',
+  ];
+
   /** Manchetes do Plantão: partidas recentes + recordes e prêmios. Cada item: { forte, resto, href }. */
   function manchetes(M) {
     const out = [];
@@ -467,6 +488,12 @@
     const pato = destaque.premios && destaque.premios.find((a) => a.chave === 'pato');
     if (pato) add(`${pato.p.nome} é o Pateta da Semana`, ` (${intervaloSemana(destaque.chave)}) com Rating ${fDec(pato.p.rating, 2)}`, urlJogador(pato.p.id));
     for (const m of M.partidas.slice(0, 6)) { const h = manchetePartida(m); if (h) add(h[0], h[1], urlPartida(m)); }
+    for (const m of M.partidas.slice(0, 6)) {
+      for (const f of m.facadas) {
+        const naMapa = m.mapa ? ` na ${nomeMapa(m.mapa)}` : '';
+        add(`URGENTE: ${f.matador.nome} passa a faca em ${f.vitima.nome}`, `${naMapa}, round ${f.round}. ${escolher(PIADAS_FACADA, m.chave + f.round + f.vitima.id)}`, urlPartida(m));
+      }
+    }
     const r = M.ranking;
     const linhas = M.partidas.flatMap((m) => m.js);
     if (linhas.length) {
@@ -477,6 +504,10 @@
     }
     for (const x of calcularMapas(M)) if (x.rei) add(`👑 ${x.rei.nome} reina na ${x.nome}`, ` com Rating ${fDec(x.rei.rating, 2)} em ${plural(x.rei.partidas, 'partida', 'partidas')}`, urlMapa(x.mapa));
     if (r.length) {
+      const picado = melhor(r, 'morreu_faca');
+      if (picado.morreu_faca) add(`${picado.nome} já virou picadinho ${plural(picado.morreu_faca, 'vez', 'vezes')}`, `: ${escolher(PIADAS_PICADINHO, picado.id + picado.morreu_faca)}`, urlJogador(picado.id));
+      const choque = melhor(r, 'morreu_zeus');
+      if (choque.morreu_zeus) add(`${choque.nome} já tomou ${plural(choque.morreu_zeus, 'choque', 'choques')} de Zeus`, ' e agora atende pelo nome de Pikachu', urlJogador(choque.id));
       const saco = melhor(r, 'deaths'); if (saco.deaths) add(`${saco.nome} morre ${saco.deaths} vezes`, ' e o médico do servidor pede férias', urlJogador(saco.id));
       const cego = melhor(r, 'flash'); if (cego.flash) add(`${cego.nome} cega ${cego.flash} inimigos`, ' e a ótica do bairro bate recorde de vendas', urlJogador(cego.id));
       const fixos = r.filter((p) => p.partidas >= CONFIG.MIN_PARTIDAS_GERAL && p.tiros > 0);
@@ -527,7 +558,7 @@
    * semFoto: não tenta fotos/<id>.jpg (usado para times sem "capitão").
    */
   /** Mascote do Bonde (o Pateta de quebrada da camisa), em PNG com fundo transparente. */
-  const MASCOTE_IMG = 'assets/mascote.png?v=202611301717';
+  const MASCOTE_IMG = 'assets/mascote.png?v=202612010001';
 
   function avatar(j, tam = 'sm', semFoto = false) {
     const caixa = el('span', 'av av-' + tam);
@@ -826,7 +857,7 @@
     ['premios', 'Prêmios', 'premios', ['M8 4h8v5a4 4 0 0 1-8 0z', 'M8 6H5a3 3 0 0 0 3 4', 'M16 6h3a3 3 0 0 1-3 4', 'M12 13v4', 'M8 21h8', 'M10 17h4v4h-4z']],
   ];
   // Logo fixo (texto estático, sem dados): o mascote sobre laranja.
-  const LOGO_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#E8742B"/><image href="assets/mascote.png?v=202611301717" x="3" y="3" width="34" height="38" preserveAspectRatio="xMidYMax meet"/></svg>';
+  const LOGO_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#E8742B"/><image href="assets/mascote.png?v=202612010001" x="3" y="3" width="34" height="38" preserveAspectRatio="xMidYMax meet"/></svg>';
 
   /** Acende o selo AO VIVO no menu quando tem partida rolando (uma consulta por página). */
   function marcarAoVivo(nav) {

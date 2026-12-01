@@ -638,3 +638,11 @@ footer nav a:hover { color: var(--ink); }
 .pl.morto .nm { text-decoration: line-through; text-decoration-thickness: 1px; }
 .av-sem .av-time h3 { margin: 18px 0 6px; font-size: 18px; }
 .av-sem .av-time.lado-ct h3 { color: var(--ct-ink); } .av-sem .av-time.lado-t h3 { color: var(--tr-ink); }
+
+/* Mural da vergonha (mortes na faca / Zeus) e lista de facadas da partida */
+.secao.vergonha h2 { color: var(--bad-ink); }
+.secao.vergonha .podio li:nth-child(1) .ps { background: var(--bad-ink); color: var(--bg); }
+.facadas { list-style: none; margin: 0; padding: 8px 0 0; }
+.facadas li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.facadas .faca { color: var(--bad-ink); }
+.facadas .rd { margin-left: auto; color: var(--muted); font-size: 13px; }

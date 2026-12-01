@@ -63,6 +63,7 @@ Bonde.pagina({
     if (m.comArmas) {
       const fa = B.topo(todos, 'facadas'); if (fa.facadas) cartao('Açougueiro', fa, B.plural(fa.facadas, 'kill na faca', 'kills na faca'));
       const ze = B.topo(todos, 'zeus'); if (ze.zeus) cartao('Eletricista', ze, B.plural(ze.zeus, 'kill de Zeus', 'kills de Zeus'));
+      const pc = B.topo(todos, 'morreu_faca'); if (pc.morreu_faca) cartao('Picadinho da partida', pc, B.plural(pc.morreu_faca, 'morte na faca', 'mortes na faca'), 'ruim');
     }
     const sc = B.topo(todos, 'deaths'); cartao('Saco de pancada', sc, `${sc.deaths} mortes`, 'ruim');
     dest.append(g);
@@ -103,6 +104,19 @@ Bonde.pagina({
     navp.append(ant ? B.link(B.urlPartida(ant), null, `Partida anterior (${ant.rotulo})`) : B.el('span'));
     navp.append(prox ? B.link(B.urlPartida(prox), null, `Próxima partida (${prox.rotulo})`) : B.el('span'));
 
-    main.append(tx, dest, ...placares, navp);
+    // ---- Quem esfaqueou quem
+    const extras = [];
+    if (m.facadas.length) {
+      const fc = B.caixa('Facadas', `${B.plural(m.facadas.length, 'humilhação', 'humilhações')} registradas`, { cls: 'vergonha' });
+      const ul = B.el('ul', 'facadas');
+      for (const f of m.facadas) {
+        const li = B.el('li');
+        li.append(B.linkJogador(M.jogadores.get(f.matador.id) || f.matador), B.el('span', 'faca', ' passou a faca em '), B.linkJogador(M.jogadores.get(f.vitima.id) || f.vitima), B.el('span', 'rd', `round ${f.round}`));
+        ul.append(li);
+      }
+      fc.append(ul);
+      extras.push(fc);
+    }
+    main.append(tx, dest, ...extras, ...placares, navp);
   },
 });
