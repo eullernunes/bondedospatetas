@@ -124,6 +124,20 @@ def eh_faca(arma):
     return "knife" in arma or "bayonet" in arma
 
 
+def round_da_faca(kills):
+    """Índices das kills do round da faca (MatchZy) numa lista de kills da partida já em ordem de tempo.
+
+    É a sequência inicial de kills do round 1, todas de faca, com 3 ou mais kills, antes da primeira
+    kill com outra arma. Ali todo mundo só tem faca: não é humilhação e não conta.
+    """
+    seq = []
+    for i, k in enumerate(kills):
+        if k.get("round") != 1 or not eh_faca((k.get("arma") or "").lower()):
+            break
+        seq.append(i)
+    return set(seq) if len(seq) >= 3 else set()
+
+
 def aplicar_kills(dados, caminho):
     """Junta as kills do plugin BondeKills a cada jogador de cada partida.
 
@@ -149,12 +163,16 @@ def aplicar_kills(dados, caminho):
         for j in p["jogadores"]:
             j.update(armas={}, facadas=0, zeus=0, morreu_faca=0, morreu_zeus=0,
                      wallbangs=0, noscopes=0, kills_smoke=0, kills_cego=0, tks=0)
-        achou = 0
-        for k in kills:
-            t = dt.datetime.fromisoformat(k["t"].replace("Z", "+00:00"))
-            if k.get("mapa") != p["mapa"] or not (ini <= t <= fim):
+        p["facadas_lista"] = []
+        da_partida = sorted(
+            (k for k in kills
+             if k.get("mapa") == p["mapa"] and ini <= dt.datetime.fromisoformat(k["t"].replace("Z", "+00:00")) <= fim),
+            key=lambda k: k["t"])
+        faca_round = round_da_faca(da_partida)
+        achou = len(da_partida)
+        for i, k in enumerate(da_partida):
+            if i in faca_round:
                 continue
-            achou += 1
             mat, vit = k.get("matador") or {}, k.get("vitima") or {}
             arma = (k.get("arma") or "").lower()
             jm = por_id.get(codigo(mat["steamid"], segredo_bonde)) if mat.get("steamid", "BOT") != "BOT" else None
@@ -172,12 +190,15 @@ def aplicar_kills(dados, caminho):
                 jm["noscopes"] += bool(k.get("noscope"))
                 jm["kills_smoke"] += bool(k.get("smoke"))
                 jm["kills_cego"] += bool(k.get("cego"))
+            if jm is not None and jv is not None and mat.get("time") != vit.get("time") and eh_faca(arma):
+                p["facadas_lista"].append({"matador": jm["id"], "vitima": jv["id"], "round": k.get("round")})
             if jv is not None and mat.get("time") != vit.get("time"):
                 jv["morreu_faca"] += eh_faca(arma)
                 jv["morreu_zeus"] += arma == "taser"
         if achou:
             p["com_armas"] = True
         else:  # partida de antes do plugin: sem dados de arma
+            p.pop("facadas_lista")
             for j in p["jogadores"]:
                 for c in ("armas", "facadas", "zeus", "morreu_faca", "morreu_zeus",
                           "wallbangs", "noscopes", "kills_smoke", "kills_cego", "tks"):
