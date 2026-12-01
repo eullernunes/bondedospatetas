@@ -52,7 +52,7 @@ Bonde.pagina({
       cel('Kills', B.fInt(p.kills), B.fDec(p.kills / p.partidas, 1) + ' por partida');
       cel('Partidas', B.fInt(p.partidas));
       cel('Dano por partida', B.fInt(p.dano_partida));
-      cel('Entry', B.fInt(p.entry_wins), p.entry_count ? `de ${p.entry_count} tentativas` : null);
+      cel('Entry', `${p.entry_wins}/${p.entry_count}`, p.entry_count ? B.fPct(p.entry_pct, 0) + ' das aberturas vencidas' : 'nenhuma abertura disputada');
       cel('Clutch 1v1', `${p.v1_wins}/${p.v1_count}`, p.v1_count ? B.fPct(100 * p.v1_wins / p.v1_count, 0) + ' vencidos' : 'nenhum disputado');
       cel('Clutch 1v2', `${p.v2_wins}/${p.v2_count}`, p.v2_count ? B.fPct(100 * p.v2_wins / p.v2_count, 0) + ' vencidos' : 'nenhum disputado');
       cel('Precisão', B.fPct(p.precisao), `${B.fInt(p.tiros)} tiros`);

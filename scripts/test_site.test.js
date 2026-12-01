@@ -58,3 +58,16 @@ test('textoRelogio: compra, contagem, C4 sem contagem e fim', () => {
   assert.strictEqual(B.textoRelogio(null, ini), '');
   assert.strictEqual(B.textoRelogio({ fase: 'jogando', inicio: null, tempo: 115 }, ini), '');
 });
+
+test('ranking soma entries de todas as partidas e calcula o aproveitamento', () => {
+  const B = carregarBonde();
+  const p1 = partida(8, []); p1.jogadores[1].entry_wins = 7; p1.jogadores[1].entry_count = 12;
+  const p2 = partida(9, []); p2.jogadores[1].entry_wins = 3; p2.jogadores[1].entry_count = 5;
+  p1.jogadores[0].entry_wins = 0; p1.jogadores[0].entry_count = 0; p2.jogadores[0].entry_count = 0;
+  const M = B._montarModelo({ fuso: 'America/Sao_Paulo', partidas: [p1, p2] });
+  const nagai = M.jogadores.get('j2');
+  assert.strictEqual(nagai.entry_wins, 10);
+  assert.strictEqual(nagai.entry_count, 17);
+  assert.ok(Math.abs(nagai.entry_pct - 100 * 10 / 17) < 1e-9);
+  assert.strictEqual(M.jogadores.get('j1').entry_pct, null);
+});

@@ -255,6 +255,7 @@
         precisao: p.tiros ? 100 * p.acertos / p.tiros : 0,
         adr: p.rounds ? p.dano_r / p.rounds : null,
         aproveitamento: p.vitorias + p.derrotas ? 100 * p.vitorias / (p.vitorias + p.derrotas) : null,
+        entry_pct: p.entry_count ? 100 * p.entry_wins / p.entry_count : null,
         rating: calcRating(kd, dano_partida, hs_pct, p.entry_wins / p.partidas),
         apelido: (apelidos && apelidos.get(p.id)) || '',
       });
@@ -572,7 +573,7 @@
    * semFoto: não tenta fotos/<id>.jpg (usado para times sem "capitão").
    */
   /** Mascote do Bonde (o Pateta de quebrada da camisa), em PNG com fundo transparente. */
-  const MASCOTE_IMG = 'assets/mascote.png?v=202612011828';
+  const MASCOTE_IMG = 'assets/mascote.png?v=202612011838';
 
   function avatar(j, tam = 'sm', semFoto = false) {
     const caixa = el('span', 'av av-' + tam);
@@ -803,7 +804,8 @@
     cols.push(
       { k: 'dano_partida', rotulo: 'Dano/P', titulo: 'Dano por partida', render: (p) => fInt(p.dano_partida) },
       { k: 'hs_pct', rotulo: 'HS %', render: (p) => fDec(p.hs_pct, 1) },
-      { k: 'entry_wins', rotulo: 'Entry', titulo: 'Duelos de abertura vencidos', render: (p) => fInt(p.entry_wins) },
+      { k: 'entry_wins', rotulo: 'Entry', titulo: 'Duelos de abertura (primeira kill do round): vencidos/tentados', render: (p) => `${p.entry_wins}/${p.entry_count}` },
+      { k: 'entry_pct', rotulo: 'Entry %', titulo: 'Aproveitamento nos duelos de abertura', valor: (p) => (p.entry_pct == null ? -1 : p.entry_pct), render: (p) => (p.entry_pct == null ? '—' : fDec(p.entry_pct, 0)) },
       { k: 'v1_wins', rotulo: '1v1', titulo: 'Clutches 1v1 vencidos', render: (p) => fInt(p.v1_wins) },
       { k: 'v2_wins', rotulo: '1v2', titulo: 'Clutches 1v2 vencidos', render: (p) => fInt(p.v2_wins) },
       { k: 'multikills', rotulo: '3k+', titulo: 'Rounds com 3 ou mais kills', render: (p) => fInt(p.multikills) },
@@ -871,7 +873,7 @@
     ['premios', 'Prêmios', 'premios', ['M8 4h8v5a4 4 0 0 1-8 0z', 'M8 6H5a3 3 0 0 0 3 4', 'M16 6h3a3 3 0 0 1-3 4', 'M12 13v4', 'M8 21h8', 'M10 17h4v4h-4z']],
   ];
   // Logo fixo (texto estático, sem dados): o mascote sobre laranja.
-  const LOGO_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#E8742B"/><image href="assets/mascote.png?v=202612011828" x="3" y="3" width="34" height="38" preserveAspectRatio="xMidYMax meet"/></svg>';
+  const LOGO_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#E8742B"/><image href="assets/mascote.png?v=202612011838" x="3" y="3" width="34" height="38" preserveAspectRatio="xMidYMax meet"/></svg>';
 
   /** Acende o selo AO VIVO no menu quando tem partida rolando (uma consulta por página). */
   function marcarAoVivo(nav) {
