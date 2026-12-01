@@ -145,7 +145,7 @@
   /** Rating Pateta: fórmula inventada pelo Bonde (ver glossário em estatisticas.html). */
   const calcRating = (kd, danoP, hsPct, entryP) => 0.40 * kd + 0.30 * (danoP / 1700) + 0.15 * (hsPct / 45) + 0.15 * (entryP / 2.5);
   const classeRating = (r) => (r >= 1.10 ? 'hi' : r < 0.90 ? 'lo' : 'md');
-  const CAMPOS = ['kills', 'deaths', 'assists', 'damage', 'head_shot_kills', 'entry_wins', 'entry_count', 'v1_wins', 'v1_count', 'v2_wins', 'v2_count', 'enemy3ks', 'enemy4ks', 'enemy5ks', 'enemies_flashed', 'shots_fired_total', 'shots_on_target_total'];
+  const CAMPOS = ['kills', 'deaths', 'assists', 'damage', 'head_shot_kills', 'entry_wins', 'entry_count', 'v1_wins', 'v1_count', 'v2_wins', 'v2_count', 'enemy3ks', 'enemy4ks', 'enemy5ks', 'enemies_flashed', 'shots_fired_total', 'shots_on_target_total', 'flash_count', 'flash_successes', 'utility_damage'];
   /** Campos do plugin BondeKills (só existem nas partidas com com_armas). */
   const CAMPOS_ARMAS = ['facadas', 'zeus', 'morreu_faca', 'morreu_zeus', 'wallbangs', 'noscopes', 'kills_smoke', 'kills_cego', 'tks'];
   const NOMES_ARMA = { knife: 'Faca', taser: 'Zeus', ak47: 'AK-47', m4a1: 'M4A4', m4a1_silencer: 'M4A1-S', awp: 'AWP', ssg08: 'Scout', deagle: 'Deagle', glock: 'Glock', usp_silencer: 'USP-S', hkp2000: 'P2000', p250: 'P250', tec9: 'Tec-9', fiveseven: 'Five-SeveN', cz75a: 'CZ75', elite: 'Dual Berettas', revolver: 'R8', galilar: 'Galil', famas: 'FAMAS', sg556: 'SG 553', aug: 'AUG', mac10: 'MAC-10', mp9: 'MP9', mp7: 'MP7', mp5sd: 'MP5-SD', ump45: 'UMP-45', p90: 'P90', bizon: 'Bizon', nova: 'Nova', xm1014: 'XM1014', mag7: 'MAG-7', sawedoff: 'Sawed-Off', m249: 'M249', negev: 'Negev', g3sg1: 'G3SG1', scar20: 'SCAR-20', hegrenade: 'Granada', inferno: 'Molotov', molotov: 'Molotov', incgrenade: 'Incendiária', flashbang: 'Flash na cara', smokegrenade: 'Smoke na cara', decoy: 'Decoy', world: 'Gravidade', planted_c4: 'C4' };
@@ -231,7 +231,7 @@
         let p = porJogador.get(r.id);
         if (!p) {
           p = { id: r.id, nome: r.nome, _ordem: -Infinity, partidas: 0, kills: 0, deaths: 0, assists: 0, dano: 0, hs: 0, entry_wins: 0, entry_count: 0,
-            v1_wins: 0, v1_count: 0, v2_wins: 0, v2_count: 0, partidas_armas: 0, armas: {}, facadas: 0, zeus: 0, morreu_faca: 0, morreu_zeus: 0, wallbangs: 0, noscopes: 0, kills_smoke: 0, kills_cego: 0, tks: 0, multikills: 0, aces: 0, flash: 0, tiros: 0, acertos: 0, vitorias: 0, derrotas: 0, rounds: 0, dano_r: 0, primeira: null, ultima: null };
+            v1_wins: 0, v1_count: 0, v2_wins: 0, v2_count: 0, partidas_armas: 0, armas: {}, facadas: 0, zeus: 0, morreu_faca: 0, morreu_zeus: 0, wallbangs: 0, noscopes: 0, kills_smoke: 0, kills_cego: 0, tks: 0, multikills: 0, aces: 0, flash: 0, flashes: 0, flashes_ok: 0, dano_granada: 0, tiros: 0, acertos: 0, vitorias: 0, derrotas: 0, rounds: 0, dano_r: 0, primeira: null, ultima: null };
           porJogador.set(r.id, p);
         }
         if (ordem > p._ordem) { p._ordem = ordem; p.nome = r.nome; }
@@ -239,7 +239,8 @@
         p.entry_wins += r.entry_wins; p.entry_count += r.entry_count; p.v1_wins += r.v1_wins; p.v1_count += r.v1_count; p.v2_wins += r.v2_wins; p.v2_count += r.v2_count;
         if (r.armas) { p.partidas_armas++; for (const [a, q] of Object.entries(r.armas)) p.armas[a] = (p.armas[a] || 0) + q; }
         for (const c of CAMPOS_ARMAS) p[c] += r[c];
-        p.multikills += r.multikills; p.aces += r.enemy5ks; p.flash += r.enemies_flashed; p.tiros += r.shots_fired_total; p.acertos += r.shots_on_target_total;
+        p.multikills += r.multikills; p.aces += r.enemy5ks; p.flash += r.enemies_flashed; p.tiros += r.shots_fired_total;
+        p.flashes += r.flash_count; p.flashes_ok += r.flash_successes; p.dano_granada += r.utility_damage; p.acertos += r.shots_on_target_total;
         if (r.venceu === true) p.vitorias++; else if (r.venceu === false) p.derrotas++;
         if (m.rounds) { p.rounds += m.rounds; p.dano_r += r.damage; }
         if (m.t != null) { if (p.primeira == null || m.t < p.primeira) p.primeira = m.t; if (p.ultima == null || m.t > p.ultima) p.ultima = m.t; }
@@ -383,6 +384,99 @@
       if (r && r.p) out.push({ chave: d.chave, icone: d.icone, titulo: d.titulo, ruim: !!d.ruim, p: r.p, valor: r.valor, m: r.m || null, piada: escolher(d.piadas, semente + '|' + d.chave) });
     }
     return out;
+  }
+
+  // ---- Raio-X da semana: quem está em cima leva o ponto paia; quem está embaixo, o ponto forte.
+  // f(p) é "quanto disso" por partida (null = não se aplica a essa pessoa); txt(p) mostra o total real.
+  const vezes = (n) => plural(n, 'vez', 'vezes');
+  const naoZero = (v) => (v > 0 ? v : null);
+  const ITENS_RAIO_X = [
+    { tipo: 'paia', chave: 'first_kill', titulo: 'Abre-alas do cemitério', f: (p) => naoZero((p.entry_count - p.entry_wins) / p.partidas),
+      txt: (p) => `Entregou a first kill ${vezes(p.entry_count - p.entry_wins)}`,
+      piadas: ['Abre a porta e fica deitado no tapete.', 'Primeiro a entrar, primeiro a sair.', 'O time agradece a informação: tem gente ali.'] },
+    { tipo: 'paia', chave: 'clutch_po', titulo: 'Clutch que virou pó', f: (p) => naoZero((p.v1_count - p.v1_wins + p.v2_count - p.v2_wins) / p.partidas),
+      txt: (p) => `Perdeu ${plural(p.v1_count - p.v1_wins + p.v2_count - p.v2_wins, 'clutch', 'clutches')}`,
+      piadas: ['O time já estava comemorando.', 'Sozinho no final, e sozinho continuou.', 'Tremeu na hora H.'] },
+    { tipo: 'paia', chave: 'flash_festa', titulo: 'Flash de festa', f: (p) => naoZero((p.flashes - p.flashes_ok) / p.partidas),
+      txt: (p) => `${plural(p.flashes - p.flashes_ok, 'flash', 'flashes')} sem cegar ninguém`,
+      piadas: ['Iluminou a parede com carinho.', 'Show de luzes para ninguém.', 'O inimigo nem piscou.'] },
+    { tipo: 'paia', chave: 'mira', titulo: 'Mira de estagiário', f: (p) => (p.tiros ? -p.precisao : null),
+      txt: (p) => `Só ${fPct(p.precisao, 0)} dos tiros acertaram alguém`,
+      piadas: ['As paredes pedem indenização.', 'Spray decorativo.', 'Munição não é de graça, viu?'] },
+    { tipo: 'paia', chave: 'hs_baixo', titulo: 'Mira no pé', f: (p) => (p.kills >= 5 ? -p.hs_pct : null),
+      txt: (p) => `Só ${fPct(p.hs_pct, 0)} das kills foram na cabeça`,
+      piadas: ['Mata de canela.', 'Cabeça é só um detalhe.', 'Joga com a mira no chão.'] },
+    { tipo: 'paia', chave: 'mortes', titulo: 'Cliente do respawn', f: (p) => naoZero(p.deaths / p.partidas),
+      txt: (p) => `Morreu ${vezes(p.deaths)}`,
+      piadas: ['O médico do servidor pede férias.', 'Já tem lugar cativo na tela de espectador.', 'Morre, assiste, morre de novo.'] },
+    { tipo: 'paia', chave: 'picadinho', titulo: 'Picadinho', f: (p) => naoZero((p.morreu_faca + p.morreu_zeus) / p.partidas),
+      txt: (p) => `Morreu ${vezes(p.morreu_faca + p.morreu_zeus)} na faca ou no Zeus`,
+      piadas: ['Nem bala gastaram.', 'O replay vai passar no domingo.', 'Ouviu os passos e achou que era amigo.'] },
+    { tipo: 'paia', chave: 'fogo_amigo', titulo: 'Fogo amigo', f: (p) => naoZero(p.tks / p.partidas),
+      txt: (p) => `Matou ${plural(p.tks, 'companheiro', 'companheiros')} de time`,
+      piadas: ['Com amigo assim, quem precisa de inimigo?', 'Confundiu a cor da camisa.', 'O time adversário agradece a ajuda.'] },
+    { tipo: 'forte', chave: 'assistencias', titulo: 'Garçom do bonde', f: (p) => p.assists / p.partidas,
+      txt: (p) => plural(p.assists, 'assistência', 'assistências'),
+      piadas: ['Serve todo mundo e não cobra taxa.', 'Faz o trabalho sujo e deixa a kill pros outros.', 'Sem ele, ninguém fechava a conta.'] },
+    { tipo: 'forte', chave: 'cegou', titulo: 'Oftalmologista do caos', f: (p) => p.flash / p.partidas,
+      txt: (p) => `Cegou ${plural(p.flash, 'inimigo', 'inimigos')}`,
+      piadas: ['A ótica do bairro agradece.', 'Flash na medida certa.', 'O inimigo só viu branco.'] },
+    { tipo: 'forte', chave: 'granada', titulo: 'Granadeiro', f: (p) => naoZero(p.dano_granada / p.partidas),
+      txt: (p) => `${fInt(p.dano_granada)} de dano de granada`,
+      piadas: ['Arremesso de peso olímpico.', 'Cada HE é um presente.', 'Utilitária é com ele mesmo.'] },
+    { tipo: 'forte', chave: 'entries', titulo: 'Abre-lata', f: (p) => p.entry_wins / p.partidas,
+      txt: (p) => `Venceu ${plural(p.entry_wins, 'abertura', 'aberturas')} de round`,
+      piadas: ['Entra na frente e volta com a kill.', 'Abre o bombsite no grito.', 'Primeiro a chegar, primeiro a pontuar.'] },
+    { tipo: 'forte', chave: 'clutches', titulo: 'Sangue frio', f: (p) => naoZero((p.v1_wins + p.v2_wins) / p.partidas),
+      txt: (p) => `Ganhou ${plural(p.v1_wins + p.v2_wins, 'clutch', 'clutches')}`,
+      piadas: ['Sozinho e sem tremer.', 'Quando sobra pra ele, resolve.', 'Coração de geladeira.'] },
+    { tipo: 'forte', chave: 'hs', titulo: 'Mira na testa', f: (p) => (p.kills >= 5 ? p.hs_pct : null),
+      txt: (p) => `${fPct(p.hs_pct, 0)} das kills na cabeça`,
+      piadas: ['Capacete não adianta.', 'Cada bala, uma testa.', 'Mira calibrada de fábrica.'] },
+    { tipo: 'forte', chave: 'precisao', titulo: 'Atirador de elite', f: (p) => (p.tiros ? p.precisao : null),
+      txt: (p) => `${fPct(p.precisao, 0)} dos tiros no alvo`,
+      piadas: ['Economiza munição pro time.', 'Não erra o que mira.', 'Bala perdida não é com ele.'] },
+    { tipo: 'forte', chave: 'multikills', titulo: 'Rolo compressor', f: (p) => naoZero(p.multikills / p.partidas),
+      txt: (p) => plural(p.multikills, 'round com 3+ kills', 'rounds com 3+ kills'),
+      piadas: ['Quando embala, não para.', 'Coleciona kills por round.', 'Passa o rodo no bombsite.'] },
+    { tipo: 'forte', chave: 'dano', titulo: 'Moedor de HP', f: (p) => p.dano_partida,
+      txt: (p) => `${fInt(p.dano_partida)} de dano por partida`,
+      piadas: ['A farmácia fica sem curativo.', 'Ninguém sai inteiro.', 'Dano não falta.'] },
+  ];
+
+  /**
+   * Raio-X das partidas de uma semana. anterior: Map id -> { paia?, forte? } com o item da semana
+   * anterior, para não repetir. Devolve um cartão por jogador: { p, tipo, chave, titulo, valor, piada }.
+   */
+  function calcularRaioX(ps, semente, apelidos, anterior) {
+    const ranking = agregar(ps, apelidos).sort((a, b) => b.rating - a.rating);
+    const metade = Math.floor(ranking.length / 2);
+    const valores = new Map(ITENS_RAIO_X.map((it) => [it.chave, ranking.map((p) => it.f(p)).filter((v) => v != null)]));
+    return ranking.map((p, i) => {
+      const tipo = i < metade ? 'paia' : 'forte';
+      let cands = ITENS_RAIO_X.filter((it) => it.tipo === tipo && it.f(p) != null).map((it) => {
+        const v = it.f(p); const vs = valores.get(it.chave);
+        const outros = vs.length - 1;
+        return { it, nota: outros > 0 ? vs.filter((x) => x < v).length / outros : 0, sorte: hashStr(`${semente}|${it.chave}|${p.id}`) };
+      });
+      const ant = anterior && anterior.get(p.id) && anterior.get(p.id)[tipo];
+      if (ant && cands.some((c) => c.it.chave !== ant)) cands = cands.filter((c) => c.it.chave !== ant);
+      if (!cands.length) return null;
+      const c = cands.reduce((a, b) => (b.nota > a.nota || (b.nota === a.nota && b.sorte > a.sorte) ? b : a));
+      return { p, tipo, chave: c.it.chave, titulo: c.it.titulo, valor: c.it.txt(p) + (p.partidas > 1 ? ` em ${p.partidas} partidas` : ''), piada: escolher(c.it.piadas, `${semente}|${c.it.chave}|${p.id}`) };
+    }).filter(Boolean);
+  }
+
+  /** Semana do Raio-X: a atual se teve jogo; senão a mais recente com partidas. Com o Raio-X da anterior para não repetir. */
+  function raioXDaSemana(M) {
+    if (M._raioX) return M._raioX;
+    const chaves = [...M.semanas.keys()].filter((k) => k !== PRE && k <= M.semanaAtual).sort().reverse();
+    if (!chaves.length) return (M._raioX = null);
+    const k = chaves[0];
+    const kAnt = somaDias(k, -7);
+    const anterior = new Map();
+    if (M.semanas.has(kAnt)) for (const c of calcularRaioX(M.semanas.get(kAnt), kAnt, M.apelidos)) anterior.set(c.p.id, { [c.tipo]: c.chave });
+    return (M._raioX = { chave: k, ps: M.semanas.get(k), cartoes: calcularRaioX(M.semanas.get(k), k, M.apelidos, anterior) });
   }
 
   /** Hall da Fama: semanas encerradas (e a Pré-temporada), da mais recente para a mais antiga. */
@@ -852,6 +946,27 @@
     return { box, destaque: d };
   }
 
+  /** Um cartão do Raio-X (ponto paia ou ponto forte). */
+  function cartaoRaioX(c, M) {
+    const d = el('div', 'rx ' + c.tipo);
+    const quem = el('div', 'rx-quem');
+    quem.append(linkJogador(M.jogadores.get(c.p.id) || c.p, { tam: 'md' }));
+    d.append(quem, el('span', 'rx-tipo', c.tipo === 'paia' ? 'Ponto paia' : 'Ponto forte'), el('b', 'rx-titulo', c.titulo), el('span', 'rx-valor', c.valor), el('span', 'rx-piada', c.piada));
+    return d;
+  }
+
+  /** Seção "Raio-X da semana": um cartão por jogador da semana. */
+  function blocoRaioX(M, opts = {}) {
+    const r = raioXDaSemana(M);
+    const sub = r ? `${r.chave === M.semanaAtual ? rotuloSemana(r.chave) : 'semana de ' + intervaloSemana(r.chave)}, ${plural(r.cartoes.length, 'jogador', 'jogadores')}` : null;
+    const box = caixa('Raio-X da semana', sub, { id: opts.id });
+    if (!r || !r.cartoes.length) { box.append(vazio('Sem Raio-X por enquanto', 'Quando a semana tiver partida, cada jogador ganha o seu cartão aqui.')); return box; }
+    const g = el('div', 'raiox');
+    for (const c of r.cartoes) g.append(cartaoRaioX(c, M));
+    box.append(g, el('p', 'regra', 'Quem está na metade de cima do Rating da semana leva o ponto paia; quem está na metade de baixo, o ponto forte. Cada um é comparado com todo mundo que jogou na semana, na média por partida. Muda toda semana.'));
+    return box;
+  }
+
   // ===================================================================
   // 9. Esqueleto da página
   // ===================================================================
@@ -1159,7 +1274,7 @@
     somaDias, semanaDe, diaDe, mesDe, intervaloSemana, rotuloSemana, rotuloDia, rotuloMes, fmtData, fmtHora, fmtDataHora, fmtCurto, nomeMapa, corCapa,
     // dados
     calcRating, classeRating, agregar, ordenarRanking, ladosPorResultado, filtrarPeriodo, descricaoPeriodo,
-    calcularPremios, calcularHall, semanaEmDestaque, calcularMapas, reinados, manchetePartida, manchetes, textoRelogio,
+    calcularPremios, calcularHall, semanaEmDestaque, calcularMapas, reinados, manchetePartida, manchetes, textoRelogio, calcularRaioX, raioXDaSemana, blocoRaioX, cartaoRaioX,
     // interface
     avatar, avatarTime, linkJogador, chip, medalha, vazio, caixa, placarEl, pips, linhaResultado, listaResultados, pilulas, tabela, colunasRanking,
     figurinha, ativarHolo, rotDe, figurinhaPremio, blocoPremiosSemana, tempoRelativo,

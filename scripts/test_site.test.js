@@ -71,3 +71,52 @@ test('ranking soma entries de todas as partidas e calcula o aproveitamento', () 
   assert.ok(Math.abs(nagai.entry_pct - 100 * 10 / 17) < 1e-9);
   assert.strictEqual(M.jogadores.get('j1').entry_pct, null);
 });
+
+// ---------------------------------------------------------------- Raio-X da semana
+const base = { assists: 2, head_shot_kills: 5, shots_fired_total: 100, shots_on_target_total: 25, enemies_flashed: 2, flash_count: 2, flash_successes: 2, utility_damage: 0 };
+const jr = (id, nome, lado, k, d, dano, extra = {}) => ({ id, nome, time: lado === 1 ? 'A' : 'B', lado, kills: k, deaths: d, damage: dano, ...base, head_shot_kills: Math.round(k / 2), ...extra });
+function semana(jogadores) {
+  return [{ matchid: 1, mapnumber: 0, mapa: 'de_dust2', inicio: '2026-12-01T00:00:00Z', fim: '2026-12-01T00:40:00Z', time1: 'A', time2: 'B', placar1: 13, placar2: 7, vencedor: 'A', com_armas: true, jogadores }];
+}
+const QUATRO = [
+  jr('jA', 'Ás', 1, 25, 10, 3000, { entry_count: 12, entry_wins: 5 }),
+  jr('jB', 'Bom', 1, 20, 12, 2500, { entry_count: 6, entry_wins: 5 }),
+  jr('jC', 'Calmo', 2, 10, 18, 1200, { entry_count: 2, entry_wins: 1, assists: 10 }),
+  jr('jD', 'Duro', 2, 8, 20, 1000, { entry_count: 3, entry_wins: 1 }),
+];
+function raioX(jogadores, anterior) {
+  const B = carregarBonde();
+  const M = B._montarModelo({ fuso: 'America/Sao_Paulo', partidas: semana(jogadores) });
+  return B.calcularRaioX(M.partidas, '2026-11-30', M.apelidos, anterior);
+}
+const de = (cs, id) => cs.find((c) => c.p.id === id);
+
+test('Raio-X: metade de cima do Rating leva paia, a de baixo leva forte', () => {
+  const cs = raioX(QUATRO);
+  assert.strictEqual(cs.length, 4);
+  assert.deepStrictEqual(['jA', 'jB', 'jC', 'jD'].map((id) => de(cs, id).tipo), ['paia', 'paia', 'forte', 'forte']);
+  assert.deepStrictEqual([...raioX(QUATRO.slice(0, 3)).map((c) => c.tipo)].sort(), ['forte', 'forte', 'paia']);
+  assert.strictEqual(raioX(QUATRO.slice(0, 1))[0].tipo, 'forte');
+});
+
+test('Raio-X: quem mais entrega a first kill leva esse paia, com o total real', () => {
+  const a = de(raioX(QUATRO), 'jA');
+  assert.strictEqual(a.chave, 'first_kill');
+  assert.match(a.valor, /\b7\b/);
+  assert.ok(a.piada.length > 0);
+});
+
+test('Raio-X: o forte é o ponto em que a pessoa mais se destaca', () => {
+  assert.strictEqual(de(raioX(QUATRO), 'jC').chave, 'assistencias');
+});
+
+test('Raio-X: itens que dependem de ter acontecido não aparecem do nada', () => {
+  for (const c of raioX(QUATRO)) assert.ok(!['fogo_amigo', 'picadinho', 'flash_festa', 'clutch_po', 'granada', 'clutches', 'multikills'].includes(c.chave), c.chave);
+});
+
+test('Raio-X: não repete o item da semana anterior quando há alternativa', () => {
+  const ant = new Map([['jA', { paia: 'first_kill' }], ['jC', { forte: 'assistencias' }]]);
+  const cs = raioX(QUATRO, ant);
+  assert.notStrictEqual(de(cs, 'jA').chave, 'first_kill');
+  assert.notStrictEqual(de(cs, 'jC').chave, 'assistencias');
+});

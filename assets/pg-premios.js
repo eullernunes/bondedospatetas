@@ -8,7 +8,7 @@ Bonde.pagina({
     B.migalhas([['Início', './'], ['Prêmios']]);
     const cab = B.el('div', 'titulo-pg');
     cab.append(B.el('h1', null, 'Prêmios do Bonde'), B.el('p', null, 'Troféus de papelão, entregues toda semana só com base nos números. Ninguém está a salvo.'));
-    main.append(cab, B.blocoPremiosSemana(M, { id: 'semana', regra: false }).box);
+    main.append(cab, B.blocoPremiosSemana(M, { id: 'semana', regra: false }).box, B.blocoRaioX(M, { id: 'raio-x' }));
 
     const hall = B.calcularHall(M);
     const cols = B.el('div', 'cols');
