@@ -61,6 +61,8 @@ Bonde.pagina({
       podio('Clutch 1v1', ranking, 'v1_wins', B.fInt, 'vencidos');
       podio('Clutch 1v2', ranking, 'v2_wins', B.fInt, 'vencidos');
       podio('Entry', ranking, 'entry_wins', B.fInt, 'aberturas vencidas');
+      const minEntry = estado.periodo === 'todos' && !estado.mapa ? 15 : 5;
+      podio('Entry %', ranking.filter((p) => p.entry_count >= minEntry), 'entry_pct', (v) => B.fPct(v, 0), `aproveitamento, mín. ${minEntry} tentativas`);
       podio('Flash', ranking, 'flash', B.fInt, 'inimigos cegados');
       podio('Multikills', ranking, 'multikills', B.fInt, 'rounds com 3+ kills');
       if (ps.some((m) => m.comArmas)) {

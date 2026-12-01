@@ -255,6 +255,7 @@
         precisao: p.tiros ? 100 * p.acertos / p.tiros : 0,
         adr: p.rounds ? p.dano_r / p.rounds : null,
         aproveitamento: p.vitorias + p.derrotas ? 100 * p.vitorias / (p.vitorias + p.derrotas) : null,
+        entry_pct: p.entry_count ? 100 * p.entry_wins / p.entry_count : null,
         rating: calcRating(kd, dano_partida, hs_pct, p.entry_wins / p.partidas),
         apelido: (apelidos && apelidos.get(p.id)) || '',
       });
@@ -803,7 +804,8 @@
     cols.push(
       { k: 'dano_partida', rotulo: 'Dano/P', titulo: 'Dano por partida', render: (p) => fInt(p.dano_partida) },
       { k: 'hs_pct', rotulo: 'HS %', render: (p) => fDec(p.hs_pct, 1) },
-      { k: 'entry_wins', rotulo: 'Entry', titulo: 'Duelos de abertura vencidos', render: (p) => fInt(p.entry_wins) },
+      { k: 'entry_wins', rotulo: 'Entry', titulo: 'Duelos de abertura (primeira kill do round): vencidos/tentados', render: (p) => `${p.entry_wins}/${p.entry_count}` },
+      { k: 'entry_pct', rotulo: 'Entry %', titulo: 'Aproveitamento nos duelos de abertura', valor: (p) => (p.entry_pct == null ? -1 : p.entry_pct), render: (p) => (p.entry_pct == null ? '—' : fDec(p.entry_pct, 0)) },
       { k: 'v1_wins', rotulo: '1v1', titulo: 'Clutches 1v1 vencidos', render: (p) => fInt(p.v1_wins) },
       { k: 'v2_wins', rotulo: '1v2', titulo: 'Clutches 1v2 vencidos', render: (p) => fInt(p.v2_wins) },
       { k: 'multikills', rotulo: '3k+', titulo: 'Rounds com 3 ou mais kills', render: (p) => fInt(p.multikills) },

@@ -80,6 +80,7 @@ Bonde.pagina({
       { k: 'damage', rotulo: 'Dano', render: (j) => B.fInt(j.damage) },
       { k: 'hs_pct', rotulo: 'HS %', render: (j) => B.fDec(j.hs_pct, 1) },
       { k: 'entry_wins', rotulo: 'Entry', titulo: 'Entries vencidos de tentados', render: (j) => `${j.entry_wins}/${j.entry_count}` },
+      { k: 'entry_pct', rotulo: 'Entry %', titulo: 'Aproveitamento nos duelos de abertura', valor: (j) => (j.entry_count ? j.entry_wins / j.entry_count : -1), render: (j) => (j.entry_count ? B.fDec(100 * j.entry_wins / j.entry_count, 0) : '—') },
       { k: 'v1_wins', rotulo: '1v1', titulo: 'Clutches 1v1 vencidos de disputados', render: (j) => `${j.v1_wins}/${j.v1_count}` },
       { k: 'v2_wins', rotulo: '1v2', titulo: 'Clutches 1v2 vencidos de disputados', render: (j) => `${j.v2_wins}/${j.v2_count}` },
       { k: 'multikills', rotulo: '3k+', titulo: 'Rounds com 3 ou mais kills' },
