@@ -120,3 +120,17 @@ test('Raio-X: não repete o item da semana anterior quando há alternativa', () 
   assert.notStrictEqual(de(cs, 'jA').chave, 'first_kill');
   assert.notStrictEqual(de(cs, 'jC').chave, 'assistencias');
 });
+
+test('paginar corta a lista em páginas e limita a página pedida', () => {
+  const B = carregarBonde();
+  const l = Array.from({ length: 23 }, (_, i) => i);
+  const p1 = B.paginar(l, 1, 10);
+  assert.deepStrictEqual([...p1.itens], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.strictEqual(p1.pagina, 1); assert.strictEqual(p1.paginas, 3);
+  assert.deepStrictEqual([...B.paginar(l, 3, 10).itens], [20, 21, 22]);
+  assert.strictEqual(B.paginar(l, 99, 10).pagina, 3);
+  assert.strictEqual(B.paginar(l, 'x', 10).pagina, 1);
+  assert.strictEqual(B.paginar(l, -2, 10).pagina, 1);
+  const vazio = B.paginar([], 2, 10);
+  assert.strictEqual(vazio.paginas, 1); assert.strictEqual(vazio.pagina, 1); assert.strictEqual(vazio.itens.length, 0);
+});

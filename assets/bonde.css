@@ -666,3 +666,12 @@ footer nav a:hover { color: var(--ink); }
 .rx-titulo { font-family: var(--display); font-size: 20px; line-height: 1.15; }
 .rx-valor { font-weight: 600; }
 .rx-piada { color: var(--muted); font-size: 14px; }
+
+/* Paginação dos resultados */
+.paginador { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin: 18px 0 4px; }
+.paginador button { font: 500 14px/1 var(--body); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 999px; min-width: 38px; padding: 8px 12px; cursor: pointer; }
+.paginador button:hover:not(:disabled) { border-color: var(--ink); }
+.paginador button[aria-current="page"] { background: var(--ink); color: var(--bg); border-color: var(--ink); opacity: 1; cursor: default; }
+.paginador button:disabled { opacity: .4; cursor: default; }
+.paginador button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.paginador .pg-reticencias { color: var(--muted, var(--ink)); padding: 0 2px; }

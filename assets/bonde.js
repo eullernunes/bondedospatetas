@@ -667,7 +667,7 @@
    * semFoto: não tenta fotos/<id>.jpg (usado para times sem "capitão").
    */
   /** Mascote do Bonde (o Pateta de quebrada da camisa), em PNG com fundo transparente. */
-  const MASCOTE_IMG = 'assets/mascote.png?v=202612011902';
+  const MASCOTE_IMG = 'assets/mascote.png?v=202612021759';
 
   function avatar(j, tam = 'sm', semFoto = false) {
     const caixa = el('span', 'av av-' + tam);
@@ -805,6 +805,37 @@
       lista.append(linhaResultado(m, { soHora: opts.porDia }));
     }
     return lista;
+  }
+  /** Corta a lista na página pedida (começa em 1). Página inválida vira 1; acima do fim vira a última. */
+  function paginar(lista, pagina, porPagina) {
+    const paginas = Math.max(1, Math.ceil(lista.length / porPagina));
+    let n = parseInt(pagina, 10);
+    if (!(n >= 1)) n = 1;
+    if (n > paginas) n = paginas;
+    return { itens: lista.slice((n - 1) * porPagina, n * porPagina), pagina: n, paginas, total: lista.length };
+  }
+  /** Navegação de páginas: "Mais recentes", números e "Mais antigas". Não aparece se só houver uma página. */
+  function paginador(pagina, paginas, aoMudar) {
+    const nav = el('nav', 'paginador'); nav.setAttribute('aria-label', 'Páginas');
+    if (paginas <= 1) { nav.hidden = true; return nav; }
+    const botao = (txt, n, extra) => {
+      const b = el('button', extra || null, txt); b.type = 'button';
+      if (!extra && n === pagina) b.setAttribute('aria-current', 'page');
+      else if (n < 1 || n > paginas) b.disabled = true;
+      else b.addEventListener('click', () => aoMudar(n));
+      return b;
+    };
+    nav.append(botao('‹ Mais recentes', pagina - 1, 'pg-seta'));
+    const mostrar = new Set([1, paginas, pagina - 1, pagina, pagina + 1]);
+    let anterior = 0;
+    for (let n = 1; n <= paginas; n++) {
+      if (!mostrar.has(n)) continue;
+      if (n - anterior > 1) nav.append(el('span', 'pg-reticencias', '…'));
+      const b = botao(String(n), n); b.setAttribute('aria-label', 'Página ' + n); nav.append(b);
+      anterior = n;
+    }
+    nav.append(botao('Mais antigas ›', pagina + 1, 'pg-seta'));
+    return nav;
   }
   /**
    * Pílulas de filtro (um grupo de botões com aria-pressed).
@@ -988,7 +1019,7 @@
     ['premios', 'Prêmios', 'premios', ['M8 4h8v5a4 4 0 0 1-8 0z', 'M8 6H5a3 3 0 0 0 3 4', 'M16 6h3a3 3 0 0 1-3 4', 'M12 13v4', 'M8 21h8', 'M10 17h4v4h-4z']],
   ];
   // Logo fixo (texto estático, sem dados): o mascote sobre laranja.
-  const LOGO_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#E8742B"/><image href="assets/mascote.png?v=202612011902" x="3" y="3" width="34" height="38" preserveAspectRatio="xMidYMax meet"/></svg>';
+  const LOGO_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#E8742B"/><image href="assets/mascote.png?v=202612021759" x="3" y="3" width="34" height="38" preserveAspectRatio="xMidYMax meet"/></svg>';
 
   /** Acende o selo AO VIVO no menu quando tem partida rolando (uma consulta por página). */
   function marcarAoVivo(nav) {
@@ -1276,7 +1307,7 @@
     calcRating, classeRating, agregar, ordenarRanking, ladosPorResultado, filtrarPeriodo, descricaoPeriodo,
     calcularPremios, calcularHall, semanaEmDestaque, calcularMapas, reinados, manchetePartida, manchetes, textoRelogio, calcularRaioX, raioXDaSemana, blocoRaioX, cartaoRaioX,
     // interface
-    avatar, avatarTime, linkJogador, chip, medalha, vazio, caixa, placarEl, pips, linhaResultado, listaResultados, pilulas, tabela, colunasRanking,
+    avatar, avatarTime, linkJogador, chip, medalha, vazio, caixa, placarEl, pips, linhaResultado, listaResultados, paginar, paginador, pilulas, tabela, colunasRanking,
     figurinha, ativarHolo, rotDe, figurinhaPremio, blocoPremiosSemana, tempoRelativo,
     migalhas, titulo, definirTicker, NaoEncontrado, pagina,
     // exposto para testes
