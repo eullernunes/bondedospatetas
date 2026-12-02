@@ -10,32 +10,62 @@ Bonde.pagina({
 
     const raiz = B.el('div', 'aovivo');
     main.append(raiz);
-    const base = B.CONFIG.AOVIVO_URL;
+    const base = B.CONFIG.API_URL;
     let ultimo = null;
 
+    // ------------------------------------------------------------ acesso (login com a Steam)
+    function portao(titulo, texto, comBotao) {
+      const d = B.el('div', 'av-portao');
+      d.append(B.el('h2', null, titulo), B.el('p', null, texto));
+      if (comBotao) d.append(B.link(B.urlEntrar(), 'btn-steam', 'Entrar com a Steam'));
+      raiz.replaceChildren(d);
+    }
+    B.sessao().then((u) => {
+      const erroLogin = B.params().get('erro') === 'login';
+      if (!u.logado) {
+        return portao(erroLogin ? 'Não deu para entrar com a Steam' : 'Ao vivo é só para o bonde',
+          erroLogin ? 'Tente de novo. Se continuar, avise um admin.' : 'Entre com a sua conta Steam para acompanhar placar, killfeed e o TAB de cada partida. Sua senha fica só na Steam.', true);
+      }
+      if (u.status === 'pendente') return portao('Aguardando liberação', `Oi, ${u.nome}! Você ainda não jogou no servidor, então um admin do bonde precisa liberar seu acesso. Volte daqui a pouco.`);
+      if (u.status === 'recusado') return portao('Acesso não liberado', 'Um admin do bonde não liberou o seu acesso ao ao vivo.');
+      if (u.status === 'bloqueado') return portao('Acesso bloqueado', 'Seu acesso ao ao vivo foi bloqueado por um admin do bonde.');
+      conectar();
+    });
+
     // ------------------------------------------------------------ conexão
-    let ws = null, tentativas = 0, timerPoll = null;
+    let ws = null, tentativas = 0, timerPoll = null, semAcesso = false;
     let difRelogio = 0; // relógio do serviço menos o de quem vê (para o tempo do round bater)
     const aplicar = (e) => { ultimo = e; if (e.agora) difRelogio = Date.parse(e.agora) - Date.now(); desenhar(e); };
+    /** Sessão venceu, saiu em outra aba ou foi bloqueado: para tudo e mostra o porquê. */
+    function perdeuAcesso(status) {
+      semAcesso = true; pararPoll(); try { ws && ws.close(); } catch {}
+      if (status === 401) portao('Sua sessão acabou', 'Entre de novo com a Steam para continuar acompanhando.', true);
+      else portao('Sem acesso ao ao vivo', 'Seu acesso foi retirado por um admin do bonde.');
+    }
     function poll() {
-      fetch(base + '/estado', { cache: 'no-store' }).then((r) => r.json()).then(aplicar)
-        .catch(() => { if (!ultimo) desenharErro(); });
+      fetch(base + '/estado', { cache: 'no-store', credentials: 'include' })
+        .then((r) => {
+          if (r.status === 401 || r.status === 403) { perdeuAcesso(r.status); return null; }
+          return r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status));
+        })
+        .then((e) => { if (e && !semAcesso) aplicar(e); })
+        .catch(() => { if (!ultimo && !semAcesso) desenharErro(); });
     }
     function conectar() {
+      if (semAcesso) return;
       try { ws = new WebSocket(base.replace(/^http/, 'ws') + '/ws'); } catch { iniciarPoll(); return; }
       ws.onmessage = (m) => { tentativas = 0; pararPoll(); aplicar(JSON.parse(m.data)); };
-      ws.onclose = () => { iniciarPoll(); setTimeout(conectar, Math.min(30000, 2000 * 2 ** tentativas++)); };
+      ws.onclose = () => { if (semAcesso) return; iniciarPoll(); setTimeout(conectar, Math.min(30000, 2000 * 2 ** tentativas++)); };
       ws.onerror = () => { try { ws.close(); } catch {} };
     }
-    function iniciarPoll() { if (!timerPoll) { poll(); timerPoll = setInterval(poll, 5000); } }
+    function iniciarPoll() { if (!timerPoll && !semAcesso) { poll(); timerPoll = setInterval(poll, 5000); } }
     function pararPoll() { clearInterval(timerPoll); timerPoll = null; }
-    conectar();
     // O relógio do "há X s" e o "servidor parado" mudam mesmo sem evento novo.
-    setInterval(() => { if (ultimo) desenhar(ultimo); }, 15000);
+    setInterval(() => { if (ultimo && !semAcesso) desenhar(ultimo); }, 15000);
     // Tempo do round (BondeKills 2.2+): conta sozinho no navegador, segundo a segundo.
     const relogioAtivo = (e) => (e.servidor.online && !e.servidor.aquecimento ? e.servidor.relogio || null : null);
     function atualizarRelogios() {
-      const r = ultimo ? relogioAtivo(ultimo) : null;
+      const r = ultimo && !semAcesso ? relogioAtivo(ultimo) : null;
       const txt = B.textoRelogio(r, Date.now() + difRelogio);
       for (const el of raiz.querySelectorAll('.av-relogio')) {
         el.textContent = txt;

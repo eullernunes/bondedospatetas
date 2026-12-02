@@ -639,6 +639,36 @@ footer nav a:hover { color: var(--ink); }
 .av-sem .av-time h3 { margin: 18px 0 6px; font-size: 18px; }
 .av-sem .av-time.lado-ct h3 { color: var(--ct-ink); } .av-sem .av-time.lado-t h3 { color: var(--tr-ink); }
 
+/* ---------- Login com a Steam ---------- */
+.topbar .conta { display: flex; align-items: center; gap: 10px; font-size: 14px; white-space: nowrap; }
+.topbar .conta .entrar { padding: 6px 12px; border-radius: 8px; background: var(--surface-2); color: var(--ink); font-weight: 600; text-decoration: none; }
+.topbar .conta .entrar:hover { background: var(--hover); }
+.topbar .conta .eu { font-weight: 600; color: var(--ink); text-decoration: none; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+.topbar .conta .adm { color: var(--muted); text-decoration: none; font-weight: 600; }
+.topbar .conta .adm .contador { margin-left: 4px; padding: 0 6px; border-radius: 9px; background: var(--bad); color: #fff; font-size: 11px; }
+.topbar .conta .sair { background: none; border: 0; color: var(--muted); font: inherit; cursor: pointer; padding: 0; }
+.topbar .conta .sair:hover, .topbar .conta .adm:hover { color: var(--ink); }
+.av-portao { max-width: 560px; margin: 24px auto; padding: 28px; border-radius: 16px; background: var(--surface); text-align: center; display: grid; gap: 12px; justify-items: center; }
+.av-portao h2 { font-size: 28px; margin: 0; }
+.av-portao p { margin: 0; color: var(--muted); }
+.btn-steam { display: inline-block; margin-top: 6px; padding: 12px 22px; border-radius: 10px; background: #1b2838; color: #fff; font-weight: 700; text-decoration: none; border: 1px solid #66c0f4; }
+.btn-steam:hover { background: #2a475e; }
+.admin { display: grid; gap: 36px; }
+.usuarios { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.usuarios .usr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; align-items: center; padding: 12px 14px; border-radius: 10px; background: var(--surface); }
+.usuarios .usr.ocupada { opacity: .5; pointer-events: none; }
+.usuarios .usr .quem { display: grid; gap: 2px; min-width: 0; }
+.usuarios .usr small { color: var(--muted); }
+.usuarios .usr .bts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.usuarios .usr .msg { grid-column: 1 / -1; color: var(--bad-ink); font-size: 13px; }
+.usuarios .usr .msg:empty { display: none; }
+.usuarios .acao { padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.usuarios .acao:hover { background: var(--hover); }
+.usuarios .acao.perigo { border-color: var(--bad); color: var(--bad-ink); }
+.usuarios .acao:focus-visible, .topbar .conta .sair:focus-visible { outline: 2px solid var(--ct); outline-offset: 2px; }
+.usuarios .st-bloqueado, .usuarios .st-recusado { opacity: .7; }
+@media (max-width: 900px) { .topbar .conta .eu { display: none; } }
+
 /* Mural da vergonha (mortes na faca / Zeus) e lista de facadas da partida */
 .secao.vergonha h2 { color: var(--bad-ink); }
 .secao.vergonha .podio li:nth-child(1) .ps { background: var(--bad-ink); color: var(--bg); }

@@ -39,8 +39,9 @@
     APERTADO_ROUNDS: 3, APERTADO_KILLS: 5,   // diferença máxima para "jogo apertado"
     ATROPELO_ROUNDS: 6, ATROPELO_KILLS: 15,  // diferença mínima para "atropelo"
     ULTIMOS_RESULTADOS: 8,
-    // Serviço ao vivo (Cloudflare Worker). No teste local (127.0.0.1) usa o wrangler dev.
-    AOVIVO_URL: /^(127\.0\.0\.1|localhost)$/.test(location.hostname) ? 'http://127.0.0.1:8787' : 'https://bonde-aovivo.elrnunes.workers.dev',
+    // Serviço do site (Cloudflare Worker): login com a Steam, ao vivo e admin.
+    // No teste local (127.0.0.1) usa o wrangler dev.
+    API_URL: /^(127\.0\.0\.1|localhost)$/.test(location.hostname) ? 'http://127.0.0.1:8787' : 'https://api.bondedospatetas.com.br',
     FORMA_PARTIDAS: 10,
   };
   const PRE = 'pre';                // chave da "semana" das partidas sem data (Pré-temporada)
@@ -667,7 +668,7 @@
    * semFoto: não tenta fotos/<id>.jpg (usado para times sem "capitão").
    */
   /** Mascote do Bonde (o Pateta de quebrada da camisa), em PNG com fundo transparente. */
-  const MASCOTE_IMG = 'assets/mascote.png?v=202612021759';
+  const MASCOTE_IMG = 'assets/mascote.png?v=202612021953';
 
   function avatar(j, tam = 'sm', semFoto = false) {
     const caixa = el('span', 'av av-' + tam);
@@ -1019,15 +1020,50 @@
     ['premios', 'Prêmios', 'premios', ['M8 4h8v5a4 4 0 0 1-8 0z', 'M8 6H5a3 3 0 0 0 3 4', 'M16 6h3a3 3 0 0 1-3 4', 'M12 13v4', 'M8 21h8', 'M10 17h4v4h-4z']],
   ];
   // Logo fixo (texto estático, sem dados): o mascote sobre laranja.
-  const LOGO_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#E8742B"/><image href="assets/mascote.png?v=202612021759" x="3" y="3" width="34" height="38" preserveAspectRatio="xMidYMax meet"/></svg>';
+  const LOGO_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#E8742B"/><image href="assets/mascote.png?v=202612021953" x="3" y="3" width="34" height="38" preserveAspectRatio="xMidYMax meet"/></svg>';
 
   /** Acende o selo AO VIVO no menu quando tem partida rolando (uma consulta por página). */
   function marcarAoVivo(nav) {
     const a = nav.querySelector('.nav-aovivo');
-    if (!a || !CONFIG.AOVIVO_URL) return;
-    fetch(CONFIG.AOVIVO_URL + '/estado', { cache: 'no-store' }).then((r) => r.json()).then((e) => {
-      if (e.partida && e.partida.ativa) { a.classList.add('ligado'); a.setAttribute('title', 'Tem partida rolando agora'); }
+    if (!a || !CONFIG.API_URL) return;
+    fetch(CONFIG.API_URL + '/status', { cache: 'no-store' }).then((r) => r.json()).then((e) => {
+      if (e.ao_vivo) { a.classList.add('ligado'); a.setAttribute('title', 'Tem partida rolando agora'); }
     }).catch(() => {});
+  }
+
+  /** Quem está logado (uma consulta a /eu por página). Falhou? Trata como deslogado. */
+  let sessaoPromessa = null;
+  function sessao() {
+    if (!sessaoPromessa) {
+      sessaoPromessa = fetch(CONFIG.API_URL + '/eu', { credentials: 'include', cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : { logado: false })).catch(() => ({ logado: false }));
+    }
+    return sessaoPromessa;
+  }
+  const urlEntrar = () => `${CONFIG.API_URL}/auth/entrar?volta=${encodeURIComponent(location.pathname + location.search)}`;
+  function sair() {
+    fetch(CONFIG.API_URL + '/auth/sair', { method: 'POST', credentials: 'include' }).finally(() => location.reload());
+  }
+
+  /** Canto do menu: "Entrar com a Steam" ou o nome de quem está logado, com Admin e Sair. */
+  function areaConta() {
+    const c = el('div', 'conta');
+    sessao().then((u) => {
+      if (!u.logado) { c.append(link(urlEntrar(), 'entrar', 'Entrar com a Steam')); return; }
+      const nome = u.status === 'liberado' && u.codigo ? link(urlJogador(u.codigo), 'eu', u.nome) : el('span', 'eu', u.nome);
+      c.append(nome);
+      if (u.admin) {
+        const adm = link('admin', 'adm', 'Admin');
+        c.append(adm);
+        fetch(CONFIG.API_URL + '/admin/usuarios', { credentials: 'include' }).then((r) => r.json()).then((d) => {
+          const n = (d.usuarios || []).filter((x) => x.status === 'pendente').length;
+          if (n) { adm.append(el('span', 'contador', String(n))); adm.title = `${n} aguardando liberação`; }
+        }).catch(() => {});
+      }
+      const b = el('button', 'sair', 'Sair'); b.type = 'button'; b.addEventListener('click', sair);
+      c.append(b);
+    });
+    return c;
   }
 
   /** "há 12 min", "há 3 h", "em 29/11/2026". */
@@ -1055,7 +1091,7 @@
     const mapasMob = link('mapas', 'mapas-mob', 'Mapas');
     if (menuAtual === 'mapas') mapasMob.setAttribute('aria-current', 'page');
     const upd = el('span', 'upd', 'Atualizado '); upd.append(el('span', 'atualizado', '…'));
-    hin.append(brand, nav, mapasMob, upd, botaoTema()); header.append(hin);
+    hin.append(brand, nav, mapasMob, upd, areaConta(), botaoTema()); header.append(hin);
 
     const faixa = el('div', 'faixa-exemplo'); faixa.id = 'faixa-exemplo'; faixa.hidden = true; faixa.setAttribute('role', 'note');
     const fp = el('p', null, 'DADOS DE EXEMPLO: partidas, mapas e placares fictícios, só para visualizar o site');
@@ -1309,7 +1345,7 @@
     // interface
     avatar, avatarTime, linkJogador, chip, medalha, vazio, caixa, placarEl, pips, linhaResultado, listaResultados, paginar, paginador, pilulas, tabela, colunasRanking,
     figurinha, ativarHolo, rotDe, figurinhaPremio, blocoPremiosSemana, tempoRelativo,
-    migalhas, titulo, definirTicker, NaoEncontrado, pagina,
+    migalhas, titulo, definirTicker, NaoEncontrado, pagina, sessao, urlEntrar,
     // exposto para testes
     _montarModelo: montarModelo,
   };
