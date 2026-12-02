@@ -3,6 +3,9 @@
   "name": "bonde-aovivo",
   "main": "src/index.js",
   "compatibility_date": "2026-11-01",
+  // api.bondedospatetas.com.br para o site; o workers.dev continua para os servidores de CS2 (plugin e MatchZy)
+  "routes": [{ "pattern": "api.bondedospatetas.com.br", "custom_domain": true }],
+  "workers_dev": true,
   "durable_objects": { "bindings": [{ "name": "PARTIDA", "class_name": "Partida" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Partida"] }],
   "d1_databases": [{ "binding": "BANCO", "database_name": "bonde", "database_id": "90aa1375-eff4-4223-b86f-1964403b50a2" }],
