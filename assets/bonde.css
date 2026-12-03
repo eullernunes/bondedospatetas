@@ -674,6 +674,16 @@ footer nav a:hover { color: var(--ink); }
 .usuarios .acao:focus-visible, .topbar .conta .sair:focus-visible { outline: 2px solid var(--ct); outline-offset: 2px; }
 .usuarios .st-bloqueado, .usuarios .st-recusado { opacity: .7; }
 @media (max-width: 900px) { .topbar .conta .eu { display: none; } }
+/* Celular: botão curto ("Entrar") e o Mapas encosta na conta, sem empurrar para fora da tela. */
+@media (max-width: 760px) {
+  .topbar .conta { margin-left: 0; gap: 8px; font-size: 13px; }
+  .topbar .conta .entrar { padding: 5px 10px; }
+  .topbar .conta .entrar .longo { display: none; }
+  .topbar .tema { margin-left: 0; }
+}
+@media (max-width: 400px) { .brand .wm { font-size: 16px; } .topbar .in { gap: 10px; } }
+/* Logado em celular pequeno: fica só o logo, para caber Admin e Sair. */
+@media (max-width: 440px) { .topbar .in:has(.conta .sair) .brand .wm { display: none; } }
 
 /* Mural da vergonha (mortes na faca / Zeus) e lista de facadas da partida */
 .secao.vergonha h2 { color: var(--bad-ink); }
