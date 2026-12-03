@@ -64,11 +64,11 @@ h1, h2, h3 { font-family: var(--display); margin: 0; font-weight: 750; letter-sp
 .brand .logo { width: 38px; height: 38px; border-radius: 11px; border: 3px solid var(--sticker-edge); box-shadow: 2px 3px 0 var(--sticker-shadow); transform: rotate(-4deg); background: var(--tr); display: block; overflow: hidden; }
 .brand .logo svg { display: block; width: 100%; height: 100%; }
 .brand .wm { font-family: var(--display); font-weight: 800; font-size: 21px; letter-spacing: -.02em; line-height: 1; font-variation-settings: "opsz" 36; white-space: nowrap; }
-nav.menu { display: flex; gap: 22px; min-width: 0; }
+nav.menu { display: flex; gap: 20px; flex: none; }
 nav.menu a { color: var(--muted); text-decoration: none; font-weight: 500; font-size: 15px; padding: 18px 0 14px; border-bottom: 4px solid transparent; white-space: nowrap; }
 nav.menu a:hover { color: var(--ink); }
 nav.menu a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--tr); }
-.topbar .upd { margin-left: auto; color: var(--muted); font-size: 13px; white-space: nowrap; }
+.killfeed .upd { display: block; font-size: 11px; white-space: nowrap; }
 .topbar .tema { flex: none; display: grid; place-items: center; width: 36px; height: 36px; margin-left: 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; padding: 0; }
 .topbar .tema:hover { background: var(--hover); }
 .topbar .tema svg { width: 18px; height: 18px; }
@@ -487,13 +487,19 @@ footer nav a:hover { color: var(--ink); }
   .rrow { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); grid-template-areas: "mp mp mp" "a sc b" "pips pips pips"; }
   .rrow .mp { border-left: 0; padding-left: 0; display: flex; flex-wrap: wrap; gap: 2px 14px; align-items: center; }
 }
+/* Telas médias: o menu desce para uma segunda linha do cabeçalho em vez de encavalar. */
+@media (max-width: 1180px) and (min-width: 761px) {
+  :root { --head-h: 104px; }
+  .topbar .in { flex-wrap: wrap; row-gap: 0; padding-top: 8px; }
+  nav.menu { order: 3; flex: 1 0 100%; overflow-x: auto; scrollbar-width: none; }
+  nav.menu a { padding: 10px 0 10px; }
+}
 @media (max-width: 760px) {
   :root { --head-h: 54px; }
   .topbar .in { padding: 0 16px; gap: 14px; }
   .brand .wm { font-size: 19px; }
   nav.menu { display: none; }
   .topbar .mapas-mob { display: inline; margin-left: auto; color: var(--ink); font-weight: 600; font-size: 14px; }
-  .topbar .upd { display: none; }
   .abas { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; background: var(--surface); border-top: 1px solid var(--line); padding: 4px 4px calc(4px + env(safe-area-inset-bottom)); }
   .abas a { display: grid; justify-items: center; gap: 2px; padding: 6px 0; color: var(--muted); text-decoration: none; font-size: 12px; border-radius: 10px; }
   .abas svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -640,7 +646,7 @@ footer nav a:hover { color: var(--ink); }
 .av-sem .av-time.lado-ct h3 { color: var(--ct-ink); } .av-sem .av-time.lado-t h3 { color: var(--tr-ink); }
 
 /* ---------- Login com a Steam ---------- */
-.topbar .conta { display: flex; align-items: center; gap: 10px; font-size: 14px; white-space: nowrap; }
+.topbar .conta { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 14px; white-space: nowrap; }
 .topbar .conta .entrar { padding: 6px 12px; border-radius: 8px; background: var(--surface-2); color: var(--ink); font-weight: 600; text-decoration: none; }
 .topbar .conta .entrar:hover { background: var(--hover); }
 .topbar .conta .eu { font-weight: 600; color: var(--ink); text-decoration: none; max-width: 140px; overflow: hidden; text-overflow: ellipsis; }

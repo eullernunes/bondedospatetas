@@ -668,7 +668,7 @@
    * semFoto: não tenta fotos/<id>.jpg (usado para times sem "capitão").
    */
   /** Mascote do Bonde (o Pateta de quebrada da camisa), em PNG com fundo transparente. */
-  const MASCOTE_IMG = 'assets/mascote.png?v=202612021953';
+  const MASCOTE_IMG = 'assets/mascote.png?v=202612031545';
 
   function avatar(j, tam = 'sm', semFoto = false) {
     const caixa = el('span', 'av av-' + tam);
@@ -1020,7 +1020,7 @@
     ['premios', 'Prêmios', 'premios', ['M8 4h8v5a4 4 0 0 1-8 0z', 'M8 6H5a3 3 0 0 0 3 4', 'M16 6h3a3 3 0 0 1-3 4', 'M12 13v4', 'M8 21h8', 'M10 17h4v4h-4z']],
   ];
   // Logo fixo (texto estático, sem dados): o mascote sobre laranja.
-  const LOGO_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#E8742B"/><image href="assets/mascote.png?v=202612021953" x="3" y="3" width="34" height="38" preserveAspectRatio="xMidYMax meet"/></svg>';
+  const LOGO_SVG = '<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#E8742B"/><image href="assets/mascote.png?v=202612031545" x="3" y="3" width="34" height="38" preserveAspectRatio="xMidYMax meet"/></svg>';
 
   /** Acende o selo AO VIVO no menu quando tem partida rolando (uma consulta por página). */
   function marcarAoVivo(nav) {
@@ -1090,8 +1090,7 @@
     marcarAoVivo(nav);
     const mapasMob = link('mapas', 'mapas-mob', 'Mapas');
     if (menuAtual === 'mapas') mapasMob.setAttribute('aria-current', 'page');
-    const upd = el('span', 'upd', 'Atualizado '); upd.append(el('span', 'atualizado', '…'));
-    hin.append(brand, nav, mapasMob, upd, areaConta(), botaoTema()); header.append(hin);
+    hin.append(brand, nav, mapasMob, areaConta(), botaoTema()); header.append(hin);
 
     const faixa = el('div', 'faixa-exemplo'); faixa.id = 'faixa-exemplo'; faixa.hidden = true; faixa.setAttribute('role', 'note');
     const fp = el('p', null, 'DADOS DE EXEMPLO: partidas, mapas e placares fictícios, só para visualizar o site');
@@ -1100,7 +1099,9 @@
 
     const kf = el('section', 'killfeed'); kf.setAttribute('aria-label', 'Plantão do Bonde: manchetes geradas a partir dos números');
     const ul = el('ul'); ul.id = 'ticker'; const li = el('li'); li.append(el('span', 'kf', 'Carregando o plantão…')); ul.append(li);
-    kf.append(el('span', 'rot', 'Plantão'), ul);
+    const rot = el('span', 'rot', 'Plantão');
+    const upd = el('small', 'upd', 'atualizado '); upd.append(el('span', 'atualizado', '…')); rot.append(upd);
+    kf.append(rot, ul);
 
     const crumbs = el('nav', 'crumbs'); crumbs.id = 'migalhas'; crumbs.hidden = true; crumbs.setAttribute('aria-label', 'Você está em');
     const main = el('main', 'wrap'); main.id = 'conteudo'; main.tabIndex = -1;
