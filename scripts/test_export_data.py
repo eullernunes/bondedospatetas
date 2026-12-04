@@ -41,6 +41,14 @@ class RoundDaFaca(unittest.TestCase):
         self.assertEqual(p["facadas_lista"], [])
         self.assertEqual(js["1"]["armas"], {"ak47": 1})
 
+    def test_queda_antes_do_round_da_faca_nao_atrapalha(self):
+        # Partida #17: alguém morreu de queda (arma "world", matador = vítima) antes das facadas.
+        queda = kill(5, 1, "world", D, D)
+        p, js = rodar([queda] + ROUND_FACA + PISTOLA)
+        self.assertEqual(sum(j["facadas"] for j in js.values()), 0)
+        self.assertEqual(sum(j["morreu_faca"] for j in js.values()), 0)
+        self.assertEqual(p["facadas_lista"], [])
+
     def test_facada_real_no_round1_conta(self):
         p, js = rodar([kill(10, 1, "knife", A, D)] + PISTOLA)
         self.assertEqual(js["1"]["facadas"], 1)

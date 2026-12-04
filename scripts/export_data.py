@@ -129,9 +129,13 @@ def round_da_faca(kills):
 
     É a sequência inicial de kills do round 1, todas de faca, com 3 ou mais kills, antes da primeira
     kill com outra arma. Ali todo mundo só tem faca: não é humilhação e não conta.
+    Mortes sem outro jogador (queda, suicídio, morte pelo mapa) são puladas: não quebram a sequência.
     """
     seq = []
     for i, k in enumerate(kills):
+        mat, vit = k.get("matador") or {}, k.get("vitima") or {}
+        if not mat.get("steamid") or mat.get("steamid") == vit.get("steamid"):
+            continue
         if k.get("round") != 1 or not eh_faca((k.get("arma") or "").lower()):
             break
         seq.append(i)
