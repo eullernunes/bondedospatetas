@@ -12,12 +12,17 @@
 //    sem dinheiro, armas, vida ou posição.
 //    Desde a 2.2 o sinal de vida tem o relógio do round: fase (compra, jogando, c4, fim), a hora em
 //    que o freezetime acabou e quanto o round dura. Com a C4 plantada não vai contagem nenhuma.
-//    O envio é feito fora da thread do jogo e nunca trava a partida: se falhar, só ignora.
+// 3) !anticheat (desde a 2.6): mostra, só para quem pediu, se o CS2FOW e o CS2AC estão ligados no
+//    modo atual. Só para admin com @css/root. Licença e detectores: cs2fow_status/cs2ac_status no painel.
+//    O envio do item 2 é feito fora da thread do jogo e nunca trava a partida: se falhar, só ignora.
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using CounterStrikeSharp.API;
 using CounterStrikeSharp.API.Core;
+using CounterStrikeSharp.API.Modules.Admin;
+using CounterStrikeSharp.API.Modules.Commands;
+using CounterStrikeSharp.API.Modules.Cvars;
 using CounterStrikeSharp.API.Modules.Timers;
 
 namespace BondeKills;
@@ -32,7 +37,7 @@ public class BondeKillsConfig : BasePluginConfig
 public class BondeKills : BasePlugin, IPluginConfig<BondeKillsConfig>
 {
     public override string ModuleName => "Bonde Kills";
-    public override string ModuleVersion => "2.5.0";
+    public override string ModuleVersion => "2.6.0";
     public override string ModuleAuthor => "Bonde dos Patetas";
     public override string ModuleDescription => "Registra kills com a arma usada e manda para o ao vivo";
 
@@ -74,8 +79,47 @@ public class BondeKills : BasePlugin, IPluginConfig<BondeKillsConfig>
             if (info.ArgCount > 1) _modo = info.ArgString.Trim().Trim('"');
             return HookResult.Continue;
         });
+        AddCommand("css_anticheat", "Mostra se o CS2FOW e o CS2AC estão ligados", AoPedirAnticheat);
         AddTimer(10f, SinalDeVida, TimerFlags.REPEAT);
         Console.WriteLine($"[BondeKills] gravando em {_arquivo}; ao vivo {(AoVivoLigado ? "ligado" : "desligado")}");
+    }
+
+    private void AoPedirAnticheat(CCSPlayerController? player, CommandInfo info)
+    {
+        // player nulo = console do servidor
+        if (player != null && !AdminManager.PlayerHasPermissions(player, "@css/root"))
+        {
+            info.ReplyToCommand("[Bonde] Só admin pode usar esse comando.");
+            return;
+        }
+        info.ReplyToCommand($"[Bonde] Modo: {(_modo == "" ? "desconhecido" : _modo)}");
+        info.ReplyToCommand($"[Bonde] CS2FOW (anti-wallhack): {TextoEstado(LerChave("cs2fow_enable"))}");
+        info.ReplyToCommand($"[Bonde] CS2AC (anticheat): {TextoEstado(LerChave("cs2ac_enabled"))}");
+    }
+
+    public static string TextoEstado(bool? ligado) =>
+        ligado switch { true => "LIGADO", false => "DESLIGADO", null => "não consegui ler (veja no painel)" };
+
+    /// <summary>Valor de uma chave 0/1 de outro plugin; null se ela não existe ou não dá para ler.</summary>
+    private static bool? LerChave(string nome)
+    {
+        try
+        {
+            var c = ConVar.Find(nome);
+            return c?.Type switch
+            {
+                null => null,
+                ConVarType.Bool => c.GetPrimitiveValue<bool>(),
+                ConVarType.Int32 => c.GetPrimitiveValue<int>() != 0,
+                ConVarType.String => c.StringValue.Trim() switch { "0" or "false" => false, "1" or "true" => true, _ => null },
+                _ => null,
+            };
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine($"[BondeKills] erro ao ler {nome}: {e.Message}");
+            return null;
+        }
     }
 
     private static CCSGameRules? Regras() =>
