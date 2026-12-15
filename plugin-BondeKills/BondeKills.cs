@@ -1,7 +1,8 @@
 // Bonde Kills: registra cada kill (com a arma) para o site do Bonde dos Patetas.
 //
 // 1) Arquivo: game/csgo/cfg/BondeKills/kills.jsonl, uma kill por linha (JSON).
-//    Kills do aquecimento não são gravadas. O exportador do site só usa as kills
+//    Kills do aquecimento não são gravadas, nem (desde a 2.3) as dos modos listados em
+//    "ModosSemArquivo" no config (padrão: DeathMatch e Retake). O exportador do site só usa as kills
 //    que caem dentro de um mapa que o MatchZy registrou (início/fim e nome do mapa).
 // 2) Ao vivo (opcional, desde a 2.0): se "AoVivoUrl" e "AoVivoChave" estiverem no config
 //    (addons/counterstrikesharp/configs/plugins/BondeKills/BondeKills.json), manda para o
@@ -24,12 +25,13 @@ public class BondeKillsConfig : BasePluginConfig
 {
     [JsonPropertyName("AoVivoUrl")] public string AoVivoUrl { get; set; } = "";
     [JsonPropertyName("AoVivoChave")] public string AoVivoChave { get; set; } = "";
+    [JsonPropertyName("ModosSemArquivo")] public List<string> ModosSemArquivo { get; set; } = new() { "DeathMatch", "Retake" };
 }
 
 public class BondeKills : BasePlugin, IPluginConfig<BondeKillsConfig>
 {
     public override string ModuleName => "Bonde Kills";
-    public override string ModuleVersion => "2.2.0";
+    public override string ModuleVersion => "2.3.0";
     public override string ModuleAuthor => "Bonde dos Patetas";
     public override string ModuleDescription => "Registra kills com a arma usada e manda para o ao vivo";
 
@@ -83,6 +85,10 @@ public class BondeKills : BasePlugin, IPluginConfig<BondeKillsConfig>
             ? new { steamid = p.IsBot ? "BOT" : p.SteamID.ToString(), nome = p.PlayerName, time = (int)p.TeamNum }
             : null;
 
+    /// <summary>As kills deste modo vão para o kills.jsonl? Modo desconhecido grava, para não perder partida.</summary>
+    public static bool GravaModo(string modo, IEnumerable<string> semArquivo) =>
+        !semArquivo.Any(m => string.Equals(m.Trim(), modo.Trim(), StringComparison.OrdinalIgnoreCase));
+
     private HookResult AoMorrer(EventPlayerDeath ev, GameEventInfo info)
     {
         try
@@ -108,7 +114,7 @@ public class BondeKills : BasePlugin, IPluginConfig<BondeKillsConfig>
                 distancia = Math.Round(ev.Distance, 1),
             };
             var json = JsonSerializer.Serialize(linha);
-            File.AppendAllText(_arquivo, json + "\n");
+            if (GravaModo(_modo, Config.ModosSemArquivo)) File.AppendAllText(_arquivo, json + "\n");
             if (AoVivoLigado) Enviar(json.Insert(1, "\"tipo\":\"kill\","));
         }
         catch (Exception e)
