@@ -132,6 +132,49 @@ def montar(mapas, jogadores_por_mapa, fonte):
     }
 
 
+# Modos que usam o MatchZy (e por isso caem no banco), mas não contam no site.
+MODOS_FORA = {"competitivo com poderes"}
+
+
+def ler_kills(caminho):
+    kills = []
+    with open(caminho, encoding="utf-8") as fh:
+        for linha in fh:
+            linha = linha.strip()
+            if linha:
+                try:
+                    kills.append(json.loads(linha))
+                except json.JSONDecodeError:
+                    pass
+    return kills
+
+
+def kills_da_partida(p, kills):
+    """Kills no mapa e entre o início e o fim da partida, em ordem de tempo."""
+    if not (p["inicio"] and p["fim"] and p["mapa"]):
+        return []
+    ini = dt.datetime.fromisoformat(p["inicio"].replace("Z", "+00:00"))
+    fim = dt.datetime.fromisoformat(p["fim"].replace("Z", "+00:00"))
+    return sorted(
+        (k for k in kills
+         if k.get("mapa") == p["mapa"] and ini <= dt.datetime.fromisoformat(k["t"].replace("Z", "+00:00")) <= fim),
+        key=lambda k: k["t"])
+
+
+def tirar_modos_fora(dados, caminho):
+    """Tira as partidas dos MODOS_FORA, pelo modo que o BondeKills 2.4+ grava em cada kill. Devolve quantas."""
+    kills = ler_kills(caminho)
+
+    def fora(p):
+        modos = [(k.get("modo") or "").lower() in MODOS_FORA for k in kills_da_partida(p, kills)]
+        return sum(modos) * 2 > len(modos)
+
+    ficam = [p for p in dados["partidas"] if not fora(p)]
+    tiradas = len(dados["partidas"]) - len(ficam)
+    dados["partidas"] = ficam
+    return tiradas
+
+
 def eh_faca(arma):
     return "knife" in arma or "bayonet" in arma
 
@@ -160,30 +203,17 @@ def aplicar_kills(dados, caminho):
     Cada kill entra na partida cujo mapa bate e cujo intervalo início-fim contém o horário dela.
     """
     segredo_bonde = segredo()
-    kills = []
-    with open(caminho, encoding="utf-8") as fh:
-        for linha in fh:
-            linha = linha.strip()
-            if linha:
-                try:
-                    kills.append(json.loads(linha))
-                except json.JSONDecodeError:
-                    pass
+    kills = ler_kills(caminho)
     usadas = 0
     for p in dados["partidas"]:
         if not (p["inicio"] and p["fim"] and p["mapa"]):
             continue
-        ini = dt.datetime.fromisoformat(p["inicio"].replace("Z", "+00:00"))
-        fim = dt.datetime.fromisoformat(p["fim"].replace("Z", "+00:00"))
         por_id = {j["id"]: j for j in p["jogadores"]}
         for j in p["jogadores"]:
             j.update(armas={}, facadas=0, zeus=0, morreu_faca=0, morreu_zeus=0,
                      wallbangs=0, noscopes=0, kills_smoke=0, kills_cego=0, tks=0)
         p["facadas_lista"] = []
-        da_partida = sorted(
-            (k for k in kills
-             if k.get("mapa") == p["mapa"] and ini <= dt.datetime.fromisoformat(k["t"].replace("Z", "+00:00")) <= fim),
-            key=lambda k: k["t"])
+        da_partida = kills_da_partida(p, kills)
         faca_round = round_da_faca(da_partida)
         achou = len(da_partida)
         for i, k in enumerate(da_partida):
@@ -308,7 +338,9 @@ def main(argv):
     else:
         print(__doc__)
         return 2
+    tiradas = 0
     if kills:
+        tiradas = tirar_modos_fora(dados, kills)
         aplicar_kills(dados, kills)
     novo = json.dumps(dados, ensure_ascii=False, separators=(",", ":"))
     # Só reescreve se as partidas mudaram (evita commit à toa a cada 15 min)
@@ -318,8 +350,8 @@ def main(argv):
             print("Sem partidas novas; data.json mantido.")
             return 0
         # Proteção: nunca publicar menos partidas do que o site já tem
-        # (ex.: banco novo ainda sem o histórico importado).
-        if len(dados["partidas"]) < len(antigo.get("partidas", [])) and os.environ.get("FORCAR") != "1":
+        # (ex.: banco novo ainda sem o histórico importado). As tiradas de propósito não contam como sumiço.
+        if len(dados["partidas"]) + tiradas < len(antigo.get("partidas", [])) and os.environ.get("FORCAR") != "1":
             print(f"ERRO: o banco tem {len(dados['partidas'])} mapas e o site já tem "
                   f"{len(antigo['partidas'])}. Nada foi alterado. Importe o histórico ou use FORCAR=1.")
             return 1

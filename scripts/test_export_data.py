@@ -108,5 +108,50 @@ class Wingman(unittest.TestCase):
 
 
 
+class ModoComPoderes(unittest.TestCase):
+    """O modo com poderes usa o MatchZy, mas não conta no site: o BondeKills grava o modo em cada kill."""
+
+    PODERES = "Competitivo com poderes"
+
+    def exportar(self, modo, ja_publicadas=0):
+        """Roda o main com uma partida 5x5 e devolve (código de saída, partidas no data.json)."""
+        mapas, jog = mapa_e_jogadores(5, 13, 6)
+        mapas[0].update(start_time="2026-12-01T01:00:00", end_time="2026-12-01T01:59:00")
+        k = kill(80, 2, "ak47", A, D)
+        if modo is not None:
+            k["modo"] = modo
+        original = ex.de_mysql
+        ex.de_mysql = lambda: ex.montar(mapas, jog, "mysql")
+        try:
+            with tempfile.TemporaryDirectory() as d:
+                arq, saida = os.path.join(d, "kills.jsonl"), os.path.join(d, "data.json")
+                with open(arq, "w") as fh:
+                    fh.write(json.dumps(k) + "\n")
+                with open(saida, "w") as fh:
+                    json.dump({"fonte": "mysql", "partidas": [{"matchid": i} for i in range(ja_publicadas)]}, fh)
+                codigo = ex.main(["--mysql", saida, "--kills", arq])
+                with open(saida) as fh:
+                    return codigo, json.load(fh)["partidas"]
+        finally:
+            ex.de_mysql = original
+
+    def test_com_poderes_fica_fora(self):
+        self.assertEqual(self.exportar(self.PODERES), (0, []))
+
+    def test_competitivo_continua(self):
+        self.assertEqual(len(self.exportar("Competitivo")[1]), 1)
+
+    def test_kill_antiga_sem_modo_continua(self):
+        self.assertEqual(len(self.exportar(None)[1]), 1)
+
+    def test_tira_do_ar_se_ja_tinha_sido_publicada(self):
+        self.assertEqual(self.exportar(self.PODERES, ja_publicadas=1), (0, []))
+
+    def test_protecao_contra_sumico_continua(self):
+        codigo, partidas = self.exportar(self.PODERES, ja_publicadas=5)
+        self.assertEqual((codigo, len(partidas)), (1, 5))
+
+
+
 if __name__ == "__main__":
     unittest.main()

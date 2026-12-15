@@ -31,7 +31,7 @@ public class BondeKillsConfig : BasePluginConfig
 public class BondeKills : BasePlugin, IPluginConfig<BondeKillsConfig>
 {
     public override string ModuleName => "Bonde Kills";
-    public override string ModuleVersion => "2.3.0";
+    public override string ModuleVersion => "2.4.0";
     public override string ModuleAuthor => "Bonde dos Patetas";
     public override string ModuleDescription => "Registra kills com a arma usada e manda para o ao vivo";
 
@@ -100,6 +100,7 @@ public class BondeKills : BasePlugin, IPluginConfig<BondeKillsConfig>
             {
                 t = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ"),
                 mapa = Server.MapName,
+                modo = _modo, // 2.4: o exportador usa para deixar o modo com poderes fora do site
                 round = regras.TotalRoundsPlayed + 1,
                 matador = Jogador(ev.Attacker),
                 vitima = Jogador(ev.Userid),
