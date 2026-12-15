@@ -2,7 +2,8 @@
 //
 // 1) Arquivo: game/csgo/cfg/BondeKills/kills.jsonl, uma kill por linha (JSON).
 //    Kills do aquecimento não são gravadas, nem (desde a 2.3) as dos modos listados em
-//    "ModosSemArquivo" no config (padrão: DeathMatch e Retake). O exportador do site só usa as kills
+//    "ModosSemArquivo" no config (padrão: DeathMatch, Retake, Arena e Wingman). As do modo com
+//    poderes são gravadas: é por elas que o exportador tira a partida do site. O exportador do site só usa as kills
 //    que caem dentro de um mapa que o MatchZy registrou (início/fim e nome do mapa).
 // 2) Ao vivo (opcional, desde a 2.0): se "AoVivoUrl" e "AoVivoChave" estiverem no config
 //    (addons/counterstrikesharp/configs/plugins/BondeKills/BondeKills.json), manda para o
@@ -25,13 +26,13 @@ public class BondeKillsConfig : BasePluginConfig
 {
     [JsonPropertyName("AoVivoUrl")] public string AoVivoUrl { get; set; } = "";
     [JsonPropertyName("AoVivoChave")] public string AoVivoChave { get; set; } = "";
-    [JsonPropertyName("ModosSemArquivo")] public List<string> ModosSemArquivo { get; set; } = new() { "DeathMatch", "Retake" };
+    [JsonPropertyName("ModosSemArquivo")] public List<string> ModosSemArquivo { get; set; } = new() { "DeathMatch", "Retake", "Arena", "Wingman" };
 }
 
 public class BondeKills : BasePlugin, IPluginConfig<BondeKillsConfig>
 {
     public override string ModuleName => "Bonde Kills";
-    public override string ModuleVersion => "2.4.0";
+    public override string ModuleVersion => "2.5.0";
     public override string ModuleAuthor => "Bonde dos Patetas";
     public override string ModuleDescription => "Registra kills com a arma usada e manda para o ao vivo";
 
