@@ -75,5 +75,38 @@ class RoundDaFaca(unittest.TestCase):
         self.assertEqual(js["1"]["facadas"], 0)
 
 
+def mapa_e_jogadores(por_time, placar1, placar2):
+    mapa = {"matchid": 1, "mapnumber": 0, "mapname": "de_inferno", "winner": "team_A", "team1_name": "team_A", "team2_name": "team_B",
+            "team1_score": placar1, "team2_score": placar2}
+    linhas = [{"steamid64": f"{t}{i}", "team": f"team_{t}", "name": f"{t}{i}"} for t in "AB" for i in range(por_time)]
+    return [mapa], {(1, 0): linhas}
+
+
+class Wingman(unittest.TestCase):
+    """O 2x2 usa o mesmo banco do mix e não pode entrar nas estatísticas."""
+
+    def partidas(self, *args):
+        return len(ex.montar(*mapa_e_jogadores(*args), "teste")["partidas"])
+
+    def test_2x2_fica_fora(self):
+        self.assertEqual(self.partidas(2, 9, 4), 0)
+
+    def test_2x2_com_prorrogacao_longa_fica_fora(self):
+        self.assertEqual(self.partidas(2, 13, 11), 0)
+
+    def test_2x2_com_reservas_fica_fora(self):
+        self.assertEqual(self.partidas(3, 9, 7), 0)
+
+    def test_mix_5x5_continua(self):
+        self.assertEqual(self.partidas(5, 13, 6), 1)
+
+    def test_3x3_em_formato_de_mix_continua(self):
+        self.assertEqual(self.partidas(3, 13, 6), 1)
+
+    def test_csv_sem_placar_continua(self):
+        self.assertEqual(self.partidas(5, None, None), 1)
+
+
+
 if __name__ == "__main__":
     unittest.main()

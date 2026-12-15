@@ -72,13 +72,25 @@ def codigo(steamid, chave):
     return "j" + hmac.new(chave, str(steamid).encode(), hashlib.sha256).hexdigest()[:8]
 
 
+def eh_wingman(mapa, linhas):
+    """Partida 2x2 (modo Wingman), que usa o mesmo banco do mix mas não conta no site.
+
+    O banco não guarda o modo. No 2x2 são até 4 jogadores; com reservas pode passar disso, mas aí o
+    vencedor fecha com menos de 13 rounds, o que não acontece no mix.
+    """
+    if len(linhas) <= 4:
+        return True
+    placares = [mapa.get("team1_score"), mapa.get("team2_score")]
+    return len(linhas) <= 6 and None not in placares and max(map(int, placares)) < 13
+
+
 def montar(mapas, jogadores_por_mapa, fonte):
     segredo_bonde = segredo()
     partidas = []
     for m in sorted(mapas, key=lambda x: (x["matchid"], x["mapnumber"])):
         chave = (m["matchid"], m["mapnumber"])
         linhas = [j for j in jogadores_por_mapa.get(chave, []) if j["team"] != "Spectator"]
-        if not linhas:
+        if not linhas or eh_wingman(m, linhas):
             continue
         times_vistos = []
         for j in linhas:
