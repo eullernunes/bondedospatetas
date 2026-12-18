@@ -37,7 +37,7 @@ public class BondeKillsConfig : BasePluginConfig
 public class BondeKills : BasePlugin, IPluginConfig<BondeKillsConfig>
 {
     public override string ModuleName => "Bonde Kills";
-    public override string ModuleVersion => "2.6.0";
+    public override string ModuleVersion => "2.6.1";
     public override string ModuleAuthor => "Bonde dos Patetas";
     public override string ModuleDescription => "Registra kills com a arma usada e manda para o ao vivo";
 
@@ -101,26 +101,22 @@ public class BondeKills : BasePlugin, IPluginConfig<BondeKillsConfig>
         ligado switch { true => "LIGADO", false => "DESLIGADO", null => "não consegui ler (veja no painel)" };
 
     /// <summary>Valor de uma chave 0/1 de outro plugin; null se ela não existe ou não dá para ler.</summary>
+    /// <remarks>Usa só ConVar.Find e StringValue: são iguais na API 1.0.305 (compilação) e 1.0.381 (servidor).
+    /// ConVar.Type mudou entre as duas e quebrava o comando.</remarks>
     private static bool? LerChave(string nome)
     {
-        try
-        {
-            var c = ConVar.Find(nome);
-            return c?.Type switch
-            {
-                null => null,
-                ConVarType.Bool => c.GetPrimitiveValue<bool>(),
-                ConVarType.Int32 => c.GetPrimitiveValue<int>() != 0,
-                ConVarType.String => c.StringValue.Trim() switch { "0" or "false" => false, "1" or "true" => true, _ => null },
-                _ => null,
-            };
-        }
+        try { return InterpretarTexto(TextoDaChave(nome)); }
         catch (Exception e)
         {
             Console.WriteLine($"[BondeKills] erro ao ler {nome}: {e.Message}");
             return null;
         }
     }
+
+    private static string? TextoDaChave(string nome) => ConVar.Find(nome)?.StringValue;
+
+    public static bool? InterpretarTexto(string? texto) =>
+        texto?.Trim().ToLowerInvariant() switch { "0" or "false" => false, "1" or "true" => true, _ => null };
 
     private static CCSGameRules? Regras() =>
         Utilities.FindAllEntitiesByDesignerName<CCSGameRulesProxy>("cs_gamerules").FirstOrDefault()?.GameRules;
